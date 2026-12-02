@@ -1,4 +1,4 @@
-"""Kindred Spirits buff icon designs (16x16 each).
+"""Kindred Spirits buff icon designs (16x16, and 14x14 from round 3 on).
 
     python tools/make_buff_icons.py            ->  tools/KindredSpirits_options_8x.png
                                                    tools/KindredSpirits_options2_8x.png (two-heart variants)
@@ -250,7 +250,45 @@ def r2_stacked():
 DESIGNS2 = [r2_blue_front, r2_side_by_side, r2_small_sparkle, r2_healing,
             r2_blend, r2_big_small, r2_string, r2_stacked]
 
-CHOSEN = r2_blue_front  # the user's pick (round 2, design 1)
+# Earlier pick: r2_blue_front (round 2, design 1, 16x16).
+
+# ---- round 3: "Blue in front" redrawn at 14x14, the game's buff icon size --------------
+
+HEART8 = [
+    ".XX..XX.",
+    "XXXXXXXX",
+    "XXXXXXXX",
+    ".XXXXXX.",
+    "..XXXX..",
+    "...XX...",
+]
+
+
+def r3_closer():
+    g = new()
+    stamp(g, heart(HEART9, 1, 1, *PINK))
+    stamp(g, heart(HEART9, 4, 4, *BLUE))
+    return g, "Same hearts, closer"
+
+
+def r3_medium():
+    g = new()
+    stamp(g, heart(HEART8, 1, 1, *PINK))
+    stamp(g, heart(HEART8, 5, 6, *BLUE))
+    return g, "Medium hearts"
+
+
+def r3_small():
+    g = new()
+    stamp(g, heart(HEART7, 1, 1, *PINK))
+    stamp(g, heart(HEART7, 6, 7, *BLUE))
+    return g, "Small hearts, more space"
+
+
+DESIGNS3 = [r3_closer, r3_medium, r3_small]
+SIZE3 = 14
+
+CHOSEN = r3_small  # the user's pick (round 3, design 3, 14x14)
 
 # ---- output ------------------------------------------------------------------------
 
@@ -327,6 +365,8 @@ def render(designs, name):
 
 
 def install():
+    global SIZE
+    SIZE = SIZE3
     grid, _ = CHOSEN()
     rows = [[(*PAL[k], 255) if k else (0, 0, 0, 0) for k in row] for row in grid]
     out = ROOT / "Assets" / "PromiseRings" / "Art" / "KindredSpirits.png"
@@ -340,3 +380,5 @@ if __name__ == "__main__":
     else:
         render(DESIGNS, "KindredSpirits_options_8x.png")
         render(DESIGNS2, "KindredSpirits_options2_8x.png")
+        SIZE = SIZE3
+        render(DESIGNS3, "KindredSpirits_options3_8x.png")

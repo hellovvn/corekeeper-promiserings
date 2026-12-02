@@ -23,7 +23,7 @@ which already knows where every ring carrier is (milestone 4).
   TextDataBlock under header `Conditions` (term `Conditions/AffixUnused3`) gives it the text
   "Kindred Spirits: {0} health per second".
 
-The icon is design 1 of `tools/KindredSpirits_options2_8x.png`, made by
+The icon (14x14, like the game's buff icons) is design 3 of `tools/KindredSpirits_options3_8x.png`, made by
 `python tools/make_buff_icons.py --install`.
 
 ## Testing alone (test mode)
