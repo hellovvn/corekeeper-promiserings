@@ -52,6 +52,17 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   `spawnByName FriendshipRingPink 1`. Mod log lines are tagged `[PromiseRings]` in
   `%USERPROFILE%\AppData\LocalLow\Pugstorm\Core Keeper\Player.log`.
 
+## Test mode stays on until release
+
+`PromiseRingTeleport.TestMode` (`Assets/PromiseRings/Scripts/PromiseRingTeleport.cs`) is
+**on (`true`) for all development**, so the user can test alone: a dropped ring counts as a
+teleport partner and the cooldown is 10 seconds instead of 5 minutes.
+
+- At the start of **every new conversation**, check that it is still `true`; if a branch
+  has it `false`, turn it back on. Don't turn it off at the end of a milestone.
+- Turn it off only in the dedicated release PR, when the user says the mod is ready to be
+  published to the Steam Workshop.
+
 ## Rules
 
 - **Don't guess game or SDK APIs.** Verify against the SDK source (`Packages/dev.pugstorm.mod`),
