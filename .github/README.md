@@ -20,6 +20,7 @@ close to each other.
 | 4 | Host-authoritative teleport to the nearest player carrying a ring | ✅ done |
 | 5 | Pink hearts + a sound when you leave and land | ✅ done |
 | 6 | Sweethearts buff: both slowly heal while within 10 tiles, with a buff-bar icon | ✅ done |
+| 7 | Bonded pairs: each ring is bonded to one partner's ring, so several couples can play together ([plan](../docs/MILESTONE-7.md)) | 📝 to do |
 
 For quick testing you can also spawn the rings with the game's console:
 `spawnByName FriendshipRingPink 1` / `spawnByName FriendshipRingBlue 1`.
