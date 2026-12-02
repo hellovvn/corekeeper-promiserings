@@ -1,5 +1,5 @@
-// PromiseRings setup, phase 2: does the milestone-1 Editor clicking for you.
-//   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer",
+// PromiseRings setup, phase 2: does the Editor clicking for you.
+//   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer" + CoreLib dependency,
 //                       rename Scripts~ -> Scripts, build the pink + blue ring prefabs,
 //                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip).
 //   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
@@ -9,6 +9,7 @@
 // Each step skips itself if already done, so re-running is safe.
 // Editor-only and outside Assets/PromiseRings, so it never ships with the mod.
 using System.IO;
+using CoreLib.Submodule.EquipmentSlot.Component;
 using PugMod;
 using UnityEditor;
 using UnityEngine;
@@ -47,6 +48,11 @@ namespace PromiseRingsSetup
             ("HeartBerry", 5),
             ("AncientGemstone", 1),
         };
+        // CoreLib object type that makes the rings usable (milestone 3). Must equal
+        // PromiseRingSlot.ObjectTypeId in the mod's scripts.
+        const string RingObjectType = "PromiseRings:PromiseRing";
+        // Mod name of CoreLib, as listed in its own metadata. The game loads it before us.
+        const string CoreLibModName = "CoreLib";
         // The original single ring (before the pink/blue split); removed if still present.
         const string LegacyItem = "FriendshipRing";
 
@@ -92,6 +98,7 @@ namespace PromiseRingsSetup
                 SetIcons(prefab, item);
                 SetHeldGlow(prefab, glow);
                 SetRecipe(prefab);
+                SetUsable(prefab);
                 CreateAuthoringDataBlock(prefab, item);
                 CreateText(item, title);
             }
@@ -114,6 +121,14 @@ namespace PromiseRingsSetup
             }
             // = the "Require for multiplayer" toggle (CreateMod.cs sets exactly this)
             settings.metadata.requiredOn = ModMetadata.ModExistsOn.ClientAndServer;
+            // = adding CoreLib under "Dependencies" (required): the game refuses to load us
+            // without it and loads it first, so our EarlyInit can use it.
+            settings.metadata.dependencies ??= new System.Collections.Generic.List<ModMetadata.Dependency>();
+            if (!settings.metadata.dependencies.Exists(d => d.modName == CoreLibModName))
+            {
+                settings.metadata.dependencies.Add(new ModMetadata.Dependency { modName = CoreLibModName, required = true });
+                Log("Added CoreLib dependency");
+            }
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssetIfDirty(settings);
 
@@ -151,7 +166,7 @@ namespace PromiseRingsSetup
                 var obj = go.AddComponent<ObjectAuthoring>();
                 obj.objectName = item;
                 obj.initialAmount = 1;
-                obj.objectType = ObjectType.NonUsable; // milestone 3 swaps in a CoreLib mod type
+                obj.objectType = ObjectType.NonUsable; // replaced at load by ModObjectTypeAuthoring (SetUsable)
                 obj.rarity = Rarity.Epic;
 
                 var inv = go.AddComponent<InventoryItemAuthoring>();
@@ -216,6 +231,19 @@ namespace PromiseRingsSetup
             EditorUtility.SetDirty(inv);
             PrefabUtility.SavePrefabAsset(prefab);
             Log($"{prefab.name} recipe: {string.Join(" + ", System.Array.ConvertAll(Recipe, r => $"{r.amount} {r.objectName}"))}");
+        }
+
+        // Milestone 3: CoreLib swaps the item's object type for our own when the game loads it,
+        // which gives the ring its own equipment slot (PromiseRingSlot) and right-click use.
+        static void SetUsable(GameObject prefab)
+        {
+            var type = prefab.GetComponent<ModObjectTypeAuthoring>();
+            if (type != null && type.objectTypeId == RingObjectType) return;
+            if (type == null) type = prefab.AddComponent<ModObjectTypeAuthoring>();
+            type.objectTypeId = RingObjectType;
+            EditorUtility.SetDirty(type);
+            PrefabUtility.SavePrefabAsset(prefab);
+            Log($"{prefab.name} object type -> {RingObjectType}");
         }
 
         // ---- EntityAuthoringDataBlock (same as PugMod > Prefab Migration, for just our prefab)

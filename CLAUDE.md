@@ -88,6 +88,15 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
 - Teleport (milestone 4): `player.QueueInputAction(new UIInputActionData { action = UIInputAction.Teleport, position = ... })`
   as in the SDK example `TeleportAfterEating.cs`. RPCs use `IRpcCommand`.
 - CoreLib 5: the held-item module is `EquipmentSlotModule` (its docs call it EquipmentModule).
+- CoreLib (milestone 3) is a Unity git package in `Packages/manifest.json`
+  (`…CoreLib.git?path=/Package#5.0.1`) and a required mod dependency named `CoreLib`. The
+  game's mod loader sorts mods by dependency, so our `EarlyInit` runs after CoreLib's.
+  CoreLib 5.0.1 targets game 1.3.1 and only compiles against matching game DLLs.
+- Item cooldown: `EquipmentSlot.StartCooldownForItem(in aspect, shared, lookup, seconds)`.
+  Timers are per player and per `SyncedSharedCooldownType`; CoreLib object types fall into
+  `NonUsableSlot`. CoreLib's `ModEquipmentSystem` skips our logic while on cooldown.
+- A mod slot type gets no held sprite from the game; `IModEquipmentSlot.UpdateSlotVisuals`
+  draws it (`carryablePlaceItemSprite` = `smallIcon`, as `ActivatePlaceItemSprite` does).
 
 ## Working with the user
 

@@ -8,7 +8,8 @@
         "PromiseRingsSetup.Import",
         "Unity.Entities",
         "Unity.Mathematics",
-        "Unity.Collections"
+        "Unity.Collections",
+        "CoreLib"
     ],
     "includePlatforms": [
         "Editor"

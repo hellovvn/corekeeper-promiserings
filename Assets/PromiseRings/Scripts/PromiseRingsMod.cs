@@ -1,3 +1,5 @@
+using CoreLib;
+using CoreLib.Submodule.EquipmentSlot;
 using PugMod;
 using UnityEngine;
 
@@ -13,7 +15,7 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingsMod : IMod
     {
-        public const string Version = "0.1.2";
+        public const string Version = "0.3.0";
 
         // Must match the "Object Name" on each ring prefab's Object Authoring.
         // Any of these counts as "a Promise Ring" (pink and blue pair with each other).
@@ -28,6 +30,14 @@ namespace PromiseRings
             // Turns on the game's built-in Quantum Console (opened in game with the
             // console key). Handy for reading our log lines while testing.
             Manager.enableConsole = true;
+
+            // Milestone 3: make the rings usable. CoreLib (a dependency, loaded before us)
+            // gives our ring object type its own equipment slot, like a modded tool.
+            // EMPTY_PREFAB = CoreLib's plain slot prefab (no placement cursor).
+            CoreLibMod.LoadSubmodule(typeof(EquipmentSlotModule));
+            EquipmentSlotModule.RegisterEquipmentSlot<PromiseRingSlot>(
+                PromiseRingSlot.ObjectTypeId, EquipmentSlotModule.EMPTY_PREFAB, new PromiseRingLogic());
+            Debug.Log("[PromiseRings] Registered ring equipment slot");
         }
 
         // Runs once all mods are loaded.
