@@ -38,6 +38,8 @@ namespace PromiseRings
             EquipmentSlotModule.RegisterEquipmentSlot<PromiseRingSlot>(
                 PromiseRingSlot.ObjectTypeId, EquipmentSlotModule.EMPTY_PREFAB, new PromiseRingLogic());
             Debug.Log("[PromiseRings] Registered ring equipment slot");
+            if (PromiseRingTeleport.TestMode)
+                Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners");
         }
 
         // Runs once all mods are loaded.

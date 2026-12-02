@@ -28,6 +28,11 @@ namespace PromiseRings
     /// </summary>
     public static class PromiseRingTeleport
     {
+        // TEST MODE, for testing alone: a Promise Ring lying on the ground also counts as a
+        // partner, so dropping one ring and using the other teleports you to it.
+        // Must be false in a release.
+        public const bool TestMode = true;
+
         // Closer than this (in tiles) counts as "already together": no teleport, no cooldown.
         public const float AlreadyTogetherTiles = 2f;
 
@@ -161,6 +166,7 @@ namespace PromiseRings
                     name = ghost.ValueRO.onlineName,
                 });
             }
+            if (PromiseRingTeleport.TestMode) AddDroppedRings(list);
             PromiseRingTeleport.SetCarriers(list.ToArray());
 
             // 2. Send queued teleports / notices to the player who used the ring.
@@ -178,6 +184,36 @@ namespace PromiseRings
                 if (request.message.result == PromiseRingTeleportRpc.Result.Teleport)
                     Debug.Log($"[PromiseRings] Host: sending player {request.player.Index} to {request.message.partnerName} at {request.message.position}");
             }
+        }
+
+        // Test mode: rings lying in the world. A ring can't be placed, so in the world it only
+        // exists as a dropped item (an entity with the item's ObjectDataCD). Scanning every
+        // object is slow-ish, so only do it twice a second and reuse the result in between.
+        readonly List<PromiseRingTeleport.Carrier> droppedRings = new List<PromiseRingTeleport.Carrier>();
+        double nextDroppedScan;
+
+        void AddDroppedRings(List<PromiseRingTeleport.Carrier> list)
+        {
+            var now = SystemAPI.Time.ElapsedTime;
+            if (now >= nextDroppedScan)
+            {
+                nextDroppedScan = now + 0.5;
+                droppedRings.Clear();
+                foreach (var (data, transform) in SystemAPI
+                             .Query<RefRO<ObjectDataCD>, RefRO<LocalTransform>>()
+                             .WithNone<PlayerGhost>())
+                {
+                    if (!ringIds.Contains(data.ValueRO.objectID)) continue;
+                    var p = transform.ValueRO.Position;
+                    droppedRings.Add(new PromiseRingTeleport.Carrier
+                    {
+                        player = Entity.Null,
+                        position = new float2(p.x, p.z),
+                        name = "a dropped ring (test)",
+                    });
+                }
+            }
+            list.AddRange(droppedRings);
         }
 
         bool HasRing(DynamicBuffer<ContainedObjectsBuffer> inventory)
