@@ -18,7 +18,8 @@ which already knows where every ring carrier is (milestone 4).
   table. Mods can't add new condition types, so the buff uses a slot the game leaves unused
   (`ConditionID.AffixUnused3`, no effect of its own). The host gives the player that
   condition for 3 seconds and refreshes it every second, and removes it as soon as you part.
-  Each player's game puts our icon (`Art/KindredSpirits.png`) into that table slot, and a
+  A Harmony patch on `ConditionsTable.GetConditionInfo` gives that slot our icon
+  (`Art/KindredSpirits.png`; the game's mod security check forbids reflection), and a
   TextDataBlock under header `Conditions` (term `Conditions/AffixUnused3`) gives it the text
   "Kindred Spirits: {0} health per second".
 
@@ -35,7 +36,7 @@ The icon is design 1 of `tools/KindredSpirits_options2_8x.png`, made by
 4. Take some damage: your health climbs back by about 1% of max health per second.
 5. Walk more than 10 tiles away: the icon disappears. Walk back: it returns.
 6. `Player.log` lines: `Kindred Spirits on/off for player ...` and, once at start,
-   `Buff icon installed. Game buff icons are WxH px ...` (to check our icon's size).
+   `Game buff icons are WxH px ...` (to check our icon's size).
 
 ## Testing (in game, needs two players)
 

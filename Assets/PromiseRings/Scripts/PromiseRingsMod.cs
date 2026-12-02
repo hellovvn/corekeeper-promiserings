@@ -56,8 +56,6 @@ namespace PromiseRings
 
         public void Update()
         {
-            // Milestone 6: once the game's UI exists, give the buff bar our icon.
-            KindredSpirits.TryInstallIcon();
         }
 
         public void Shutdown()

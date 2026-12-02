@@ -16,7 +16,7 @@ namespace PromiseRings
     ///     (HealFromConditionsSystem). The game then clamps it to max health and syncs it.
     ///   - Buff bar: the bar shows the player's conditions, each with the icon from the game's
     ///     condition table. We use a condition slot the game leaves unused
-    ///     (<see cref="BuffId"/>, no effect of its own), put our icon into that table slot, and
+    ///     (<see cref="BuffId"/>, no effect of its own), hand out our icon for it (<see cref="KindredSpiritsIconPatch"/>), and
     ///     give it a name through a TextDataBlock (term "Conditions/AffixUnused3").
     ///     It does nothing by itself; it only shows that the buff is on.
     ///
@@ -39,7 +39,6 @@ namespace PromiseRings
         // ---- client: buff bar icon -----------------------------------------------------
 
         internal static Sprite Icon;
-        static bool iconInstalled;
 
         /// <summary>Called for each asset in our mod bundle; keeps the buff icon.</summary>
         internal static void OnModObjectLoaded(Object obj)
@@ -48,39 +47,7 @@ namespace PromiseRings
             if (obj is Sprite sprite) Icon = sprite;
             else if (obj is Texture2D tex)
                 Icon = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 16f);
-            if (Icon != null) Debug.Log($"[PromiseRings] Kindred Spirits icon loaded ({obj.GetType().Name})");
-        }
-
-        /// <summary>
-        /// Puts our icon into the game's condition table slot once the UI exists.
-        /// The buff bar skips conditions without an icon, so this is what makes it visible.
-        /// </summary>
-        internal static void TryInstallIcon()
-        {
-            if (iconInstalled || Icon == null || Manager.ui == null) return;
-            var table = Manager.ui.conditionsIconsTable;
-            if (table == null) return;
-            iconInstalled = true;
-
-            // GetConditionInfo fills the lookup list on first use.
-            var vanillaIcon = table.GetConditionInfo(ConditionID.HealOverTime).icon;
-            var lookup = AccessTools.Field(typeof(ConditionsTable), "_conditionsLookUp").GetValue(table) as List<ConditionInfo>;
-            if (lookup == null || (int)BuffId >= lookup.Count)
-            {
-                Debug.LogWarning("[PromiseRings] Could not find the condition table; the buff works but has no icon");
-                return;
-            }
-            var info = lookup[(int)BuffId];
-            if (info.icon != null || info.effect != ConditionEffect.None)
-                Debug.LogWarning($"[PromiseRings] Condition slot {BuffId} is in use (effect {info.effect}); overriding its icon anyway");
-            info.Id = BuffId;
-            info.icon = Icon;
-            lookup[(int)BuffId] = info;
-
-            if (vanillaIcon != null)
-                Debug.Log($"[PromiseRings] Buff icon installed. Game buff icons are {vanillaIcon.rect.width}x{vanillaIcon.rect.height} px at {vanillaIcon.pixelsPerUnit} ppu, ours {Icon.rect.width}x{Icon.rect.height} at {Icon.pixelsPerUnit}");
-            else
-                Debug.Log("[PromiseRings] Buff icon installed");
+            if (Icon != null) Debug.Log("[PromiseRings] Kindred Spirits icon loaded");
         }
 
         // ---- host: who is together, healing and the buff -----------------------------
@@ -157,6 +124,35 @@ namespace PromiseRings
                         em.GetBuffer<RemoveConditionsBuffer>(player).Add(new RemoveConditionsBuffer { conditionId = BuffId });
                 }
                 buffed = together;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gives our condition slot its icon. The buff bar (and its hover text) look every
+    /// condition up with ConditionsTable.GetConditionInfo and skip ones without an icon,
+    /// so we fill in the icon on the copy it returns. The game's mod security check doesn't
+    /// allow reflection, so we can't edit the table itself.
+    /// </summary>
+    [HarmonyPatch(typeof(ConditionsTable), "GetConditionInfo")]
+    public static class KindredSpiritsIconPatch
+    {
+        static bool loggedSizes;
+
+        [HarmonyPostfix]
+        public static void Postfix(ConditionID conditionID, ref ConditionInfo __result)
+        {
+            if (conditionID == KindredSpirits.BuffId && KindredSpirits.Icon != null)
+            {
+                __result.Id = KindredSpirits.BuffId;
+                __result.icon = KindredSpirits.Icon;
+            }
+            else if (!loggedSizes && __result.icon != null && KindredSpirits.Icon != null)
+            {
+                // Once, to compare our icon with the game's.
+                loggedSizes = true;
+                var game = __result.icon;
+                Debug.Log($"[PromiseRings] Game buff icons are {game.rect.width}x{game.rect.height} px at {game.pixelsPerUnit} ppu, ours {KindredSpirits.Icon.rect.width}x{KindredSpirits.Icon.rect.height} at {KindredSpirits.Icon.pixelsPerUnit}");
             }
         }
     }
