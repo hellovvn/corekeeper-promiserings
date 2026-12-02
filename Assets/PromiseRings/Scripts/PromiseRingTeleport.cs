@@ -31,7 +31,7 @@ namespace PromiseRings
         // TEST MODE, for testing alone: a Promise Ring lying on the ground also counts as a
         // partner, so dropping one ring and using the other teleports you to it.
         // Must be false in a release.
-        public const bool TestMode = false;
+        public const bool TestMode = true;
 
         // Closer than this (in tiles) counts as "already together": no teleport, no cooldown.
         public const float AlreadyTogetherTiles = 2f;
