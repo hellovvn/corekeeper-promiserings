@@ -98,6 +98,11 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
 - Item cooldown: `EquipmentSlot.StartCooldownForItem(in aspect, shared, lookup, seconds)`.
   Timers are per player and per `SyncedSharedCooldownType`; CoreLib object types fall into
   `NonUsableSlot`. CoreLib's `ModEquipmentSystem` skips our logic while on cooldown.
+- Effects (milestone 5): `API.Effects.PlayPuff` / `API.Audio.PlaySfx` take a **render** position
+  (`world - Manager.camera.RenderOrigo`, like `transform.position` or `RenderPosition`), not the
+  ECS/world one (`LocalTransform.Position`, `WorldPosition`). Sounds off screen are skipped.
+  They play only locally, so the host broadcasts an RPC (`SendRpcCommandRequest` with
+  `TargetConnection = Entity.Null`).
 - A mod slot type gets no held sprite from the game; `IModEquipmentSlot.UpdateSlotVisuals`
   draws it (`carryablePlaceItemSprite` = `smallIcon`, as `ActivatePlaceItemSprite` does).
 
