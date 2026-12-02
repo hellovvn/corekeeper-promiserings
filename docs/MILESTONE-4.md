@@ -28,7 +28,8 @@ and `Player.log` says why:
 ## Testing alone (test mode)
 
 `PromiseRingTeleport.TestMode` (in `Scripts/PromiseRingTeleport.cs`) makes a ring lying on
-the ground count as a partner too. It must be `false` before merging.
+the ground count as a partner too. It is `false` in releases; set it to `true` and rebuild
+to test alone.
 
 1. `spawnByName FriendshipRingPink 1` and `spawnByName FriendshipRingBlue 1`.
 2. Drop the Blue ring on the ground and walk far away (or reach that place by another route).
