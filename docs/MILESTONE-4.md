@@ -25,6 +25,21 @@ and `Player.log` says why:
 - `Nobody else is carrying a Promise Ring`: no other player has a ring.
 - `Already next to <name>`: the nearest partner is less than 2 tiles away.
 
+## Testing alone (test mode)
+
+`PromiseRingTeleport.TestMode` (in `Scripts/PromiseRingTeleport.cs`) makes a ring lying on
+the ground count as a partner too. It must be `false` before merging.
+
+1. `spawnByName FriendshipRingPink 1` and `spawnByName FriendshipRingBlue 1`.
+2. Drop the Blue ring on the ground and walk far away (or reach that place by another route).
+3. Hold the Pink ring and right-click: you land at the dropped ring, and the cooldown starts.
+4. Pick the Blue ring up again and right-click (after the cooldown, or with a fresh world):
+   nothing happens and the log says nobody else carries a ring.
+5. Stand next to the dropped ring and right-click: `Already next to a dropped ring (test)`.
+
+This runs the whole path (host picks the target, network message, game teleport), but
+inside one game. A real second player on another PC is still worth one check later.
+
 ## Testing (in game, needs two players)
 
 1. Both players: `spawnByName FriendshipRingPink 1` / `spawnByName FriendshipRingBlue 1`.
