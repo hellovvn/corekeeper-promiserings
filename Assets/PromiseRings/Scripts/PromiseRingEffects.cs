@@ -43,13 +43,13 @@ namespace PromiseRings
 
         public static readonly Effect Departure = new Effect
         {
-            puff = PuffID.Hearts, particles = 20, sound = SfxID.sparkle, volume = 1f, pitch = 1f, tint = RingPink,
+            puff = PuffID.Hearts, particles = 20, sound = SfxID.kiss, volume = 1f, pitch = 1f, tint = RingPink,
         };
 
         // Same hearts as the departure.
         public static readonly Effect Arrival = new Effect
         {
-            puff = PuffID.Hearts, particles = 20, sound = SfxID.sparkle, volume = 1f, pitch = 1f, tint = RingPink,
+            puff = PuffID.Hearts, particles = 20, sound = SfxID.kiss, volume = 1f, pitch = 1f, tint = RingPink,
         };
 
         // On arrival the camera is still at the old spot for a moment, so the client waits until

@@ -10,8 +10,8 @@ every player's game when to play them (`Scripts/PromiseRingEffects.cs`):
 
 | When | Where | Effect (default) |
 |---|---|---|
-| The host sends the teleport | the spot the player leaves | pink `Hearts` particles x20 + `sparkle` sound |
-| The player shows up within 3 tiles of the destination (waits up to 10 s) | where they landed | pink `Hearts` particles x20 + `sparkle` sound |
+| The host sends the teleport | the spot the player leaves | pink `Hearts` particles x20 + `kiss` sound |
+| The player shows up within 3 tiles of the destination (waits up to 10 s) | where they landed | pink `Hearts` particles x20 + `kiss` sound |
 
 Details that took some finding:
 
