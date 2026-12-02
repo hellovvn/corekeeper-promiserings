@@ -78,6 +78,8 @@ namespace PromiseRings
                     for (int j = 0; j < carriers.Count; j++)
                     {
                         if (i == j || carriers[j].player == me.player) continue;
+                        // Milestone 7: only with the one wearing the match of your own ring.
+                        if (!PromiseRingTeleport.AreBonded(me, carriers[j])) continue;
                         if (math.distancesq(me.position, carriers[j].position) <= range2)
                         {
                             together.Add(me.player);

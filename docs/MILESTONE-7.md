@@ -1,31 +1,57 @@
-# Milestone 7: bonded pairs (to do)
+# Milestone 7: bonded pairs
 
-Goal: when several couples play in one world, each ring only teleports to, and only gives
-Sweethearts with, its own partner's ring. Right now any ring pairs with any other.
+Goal: when several couples play in one world, each ring belongs to one player and leads only
+to that player's partner. Right now any ring pairs with any other.
 
-## Idea
+## How it plays
 
-Every item in an inventory carries a few numbers of its own (`ObjectDataCD`: `amount`,
-`variation`, `variationUpdateCount`). `variation` is a plain `int` that is saved with the
-item, so it can hold a **bond number**:
+- A freshly crafted ring is **unbonded**.
+- **Bonding:** both players hold an unbonded ring, stand within **5 tiles** of each other and
+  use (right-click) them **at the same time** (within 1.5 s; holding right-click counts).
+  Hearts and a chime play on both, and each ring shows whose it is: the title becomes
+  "Alex's Pink Promise Ring" and the description says "Alex's ring, bonded to Sam", so a
+  dropped ring can be handed back to the right person. An unbonded ring says "Not bonded yet".
+  - Only one of you using it: "Use your rings together to bond them".
+  - Both using them but too far apart: "Partner not within 5 tiles".
+- **A bonded ring only answers to its owner.** Using someone else's ring says
+  "This ring is bonded to someone else". You can't swap rings.
+- **Teleport** goes only to your own partner, and only if they carry their matching ring
+  ("Your partner isn't wearing their ring" otherwise).
+- **Sweethearts** only applies between bonded partners.
 
-- `0` = not bonded yet (a freshly crafted ring).
-- Two rings with the same non-zero number belong together.
-- The teleport (`PromiseRingServerSystem`) and Sweethearts only look for carriers of a ring
-  with *your* bond number. In test mode a dropped ring with your number still counts.
+Messages float up from the player in pink, like the game's achievement popups.
 
-## How rings get bonded (to decide)
+## How it works
 
-- **Bond in person (suggested):** two players with unbonded rings stand next to each other
-  and both use them. Both rings get a new random bond number; a burst of hearts shows it.
-- **Bond on first teleport:** an unbonded ring pairs with the nearest other unbonded ring.
-  Simpler, but can pair the wrong people when two new couples play at once.
-- **Fixed colour sets:** more ring colours, each only pairing with its match. No bonding
-  step, but limited to the colours drawn and needs new art.
+All of it is in `Scripts/PromiseRingBond.cs`, run by the host's `PromiseRingServerSystem`.
 
-## To check before building
+- **Where the bond is stored.** The game can attach extra data to a single item and saves it
+  with the world (`InventoryAuxDataSystem`, the same system that stores a pet's name). The
+  item keeps it when moved between inventories, chests and the ground. A bonded ring gets:
+  - `MealsEatenCD.Value` (a plain int): owner key in the high 16 bits, partner key in the
+    low 16 bits. 0 or missing = unbonded.
+  - `NameCD.Value`: both names, "Alex & Sam" (owner first). The game shows an item's
+    `NameCD` in place of its normal name (`PlayerController.GetObjectName`), as it does for
+    pets. `Scripts/PromiseRingNames.cs` (Harmony postfixes on `GetObjectName` and
+    `InventorySlotUI.GetHoverDescription`) turns that into the title and description line.
+- **Player keys.** A 16-bit number from the character's saved GUID (`PlayerGhost.playerGuid`),
+  so it stays the same between sessions and name changes.
+- **Which ring is in hand.** `EquippedObjectCD.equippedSlotIndex` on the player.
+- **Messages.** `Manager.text.SpawnAchievementText` on the player's own game, sent by the host
+  with the existing `PromiseRingTeleportRpc`.
 
-- The game doesn't use `variation` for these rings for anything else (e.g. sprite choice).
-- The bond number survives saving and reloading the world, and moving the ring between
-  inventories and chests.
-- Whether the tooltip can show "Bonded" (optional).
+## Test mode
+
+A ring lying on the ground stands in for a partner:
+
+1. Drop one unbonded ring, hold the other next to it (within 5 tiles) and use it: both rings
+   bond. Yours says "bonded to Test", the dropped one "Test's … Promise Ring".
+2. Walk away and use your ring: you teleport to the dropped one. Sweethearts works near it.
+3. Pick up the dropped ring and use it: "This ring is bonded to someone else".
+
+## To check in game
+
+- The bonded name shows in the tooltip and stays after saving and reloading the world.
+- The bond survives moving the ring to a chest, dropping it and picking it up.
+- With two players: bonding, the too-far message, teleport and Sweethearts only with your
+  partner, and that a swapped ring refuses.

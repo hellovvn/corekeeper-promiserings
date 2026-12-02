@@ -168,7 +168,7 @@ namespace PromiseRings
     /// <summary>Host → every player's game: "play the departure/arrival effect here".</summary>
     public struct PromiseRingEffectRpc : IRpcCommand
     {
-        public enum Kind : byte { Departure, Arrival }
+        public enum Kind : byte { Departure, Arrival, Bond }
 
         public Kind kind;
         public float3 position;
@@ -216,6 +216,13 @@ namespace PromiseRings
                 Broadcast(em, PromiseRingEffectRpc.Kind.Arrival, pos);
                 pending.RemoveAt(i);
             }
+        }
+
+        /// <summary>Milestone 7: hearts and a chime on both rings when a pair is bonded.</summary>
+        public void OnBonded(EntityManager em, float3 a, float3 b)
+        {
+            Broadcast(em, PromiseRingEffectRpc.Kind.Bond, a);
+            Broadcast(em, PromiseRingEffectRpc.Kind.Bond, b);
         }
 
         public void Clear() => pending.Clear();

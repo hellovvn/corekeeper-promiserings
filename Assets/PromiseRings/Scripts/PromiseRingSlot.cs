@@ -75,9 +75,26 @@ namespace PromiseRings
             if (!lookupData.localTransformLookup.TryGetComponent(self, out var transform)) return true;
             var here = new float2(transform.Position.x, transform.Position.z);
 
-            if (!PromiseRingTeleport.TryFindPartner(self, here, out var partner))
+            // Milestone 7: the host's view of this player and the ring in their hand.
+            if (!PromiseRingTeleport.TryGetCarrier(self, out var me) || !me.holdsRing) return true;
+
+            // Not bonded yet: this use asks to bond with whoever uses theirs at the same time.
+            if (me.heldBond == 0)
             {
-                // Nobody to go to: keep the ring ready instead of wasting the cooldown.
+                PromiseRingBond.Requests.Enqueue(self);
+                return true;
+            }
+
+            // Someone else's ring: it only answers to its owner.
+            if (PromiseRingBond.Owner(me.heldBond) != me.key)
+            {
+                PromiseRingTeleport.QueueNotice(self, PromiseRingTeleportRpc.Result.NotYourRing);
+                return true;
+            }
+
+            if (!PromiseRingTeleport.TryFindPartner(me, out var partner))
+            {
+                // Partner not here or not carrying their ring: keep the ring ready instead of wasting the cooldown.
                 PromiseRingTeleport.QueueNotice(self, PromiseRingTeleportRpc.Result.NoPartner);
                 return true;
             }
