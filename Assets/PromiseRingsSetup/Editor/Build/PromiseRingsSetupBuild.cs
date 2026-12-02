@@ -100,8 +100,10 @@ namespace PromiseRingsSetup
                 SetRecipe(prefab);
                 SetUsable(prefab);
                 CreateAuthoringDataBlock(prefab, item);
-                CreateText(item, title);
+                CreateText("Items", item, title, Description);
             }
+            // Milestone 6: the buff's name in the buff bar (term "Conditions/<BuffId>").
+            CreateText("Conditions", KindredSpiritsBuffId, KindredSpiritsText, "");
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Log("CreateModAndItem done");
@@ -270,17 +272,22 @@ namespace PromiseRingsSetup
             Log($"Created EntityAuthoringDataBlock {AssetDatabase.GetAssetPath(block)}");
         }
 
-        // ---- TextDataBlock (name + tooltip), header "Items" ------------------------------
+        // ---- TextDataBlock (name + tooltip) ----------------------------------------------
 
-        static void CreateText(string item, string title)
+        // Must match KindredSpirits.BuffId (the game condition slot the buff uses).
+        const string KindredSpiritsBuffId = "AffixUnused3";
+        // {0} = health per second, filled in by the game's buff tooltip.
+        const string KindredSpiritsText = "Kindred Spirits: {0} health per second";
+
+        static void CreateText(string header, string item, string title, string description)
         {
-            if (!ScriptableDataEditorUtility.TryAddDataBlock<TextDataBlock>("Items", item, false, out var text))
-                ScriptableDataEditorUtility.TryFindDataBlock("Items", item, out text);
+            if (!ScriptableDataEditorUtility.TryAddDataBlock<TextDataBlock>(header, item, false, out var text))
+                ScriptableDataEditorUtility.TryFindDataBlock(header, item, out text);
             if (text == null) Fail("Could not create TextDataBlock");
 
             using (var so = new SerializedObject(text))
             {
-                so.FindProperty("m_header").stringValue = "Items";
+                so.FindProperty("m_header").stringValue = header;
                 so.FindProperty("m_shouldBeLocalized").boolValue = true;
 
                 var keys = so.FindProperty("m_localizedTexts.keys");
@@ -291,10 +298,10 @@ namespace PromiseRingsSetup
                 for (int i = 0; i < n; i++)
                 {
                     SetAddress(keys.GetArrayElementAtIndex(i), i);
-                    FillEntry(values.GetArrayElementAtIndex(i), i, title);
+                    FillEntry(values.GetArrayElementAtIndex(i), i, title, description);
                 }
                 // = "Mark Localization as Up-To-Date"
-                FillEntry(so.FindProperty("m_prevImportPrimaryEntry"), PrimaryLanguage, title);
+                FillEntry(so.FindProperty("m_prevImportPrimaryEntry"), PrimaryLanguage, title, description);
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
             EditorUtility.SetDirty(text);
@@ -307,12 +314,12 @@ namespace PromiseRingsSetup
             address.FindPropertyRelative("m_high").longValue = Languages[lang, 1];
         }
 
-        static void FillEntry(SerializedProperty entry, int lang, string title)
+        static void FillEntry(SerializedProperty entry, int lang, string title, string description)
         {
             SetAddress(entry.FindPropertyRelative("m_language.m_address"), lang);
             // Same English text for every language, so nobody sees a blank tooltip.
             entry.FindPropertyRelative("title").stringValue = title;
-            entry.FindPropertyRelative("description").stringValue = Description;
+            entry.FindPropertyRelative("description").stringValue = description;
         }
 
         // ---- Remove the original single "FriendshipRing" (replaced by pink + blue) -------

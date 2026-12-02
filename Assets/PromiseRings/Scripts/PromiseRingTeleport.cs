@@ -128,11 +128,13 @@ namespace PromiseRings
     {
         readonly List<ObjectID> ringIds = new List<ObjectID>();
         readonly PromiseRingEffectsHost effects = new PromiseRingEffectsHost();
+        readonly KindredSpirits.Host kindredSpirits = new KindredSpirits.Host();
 
         // Plain EntityQuery, not SystemAPI.Query: the game's mod loader only rewrites SystemAPI
         // calls inside OnUpdate itself, and they throw anywhere else.
         EntityQuery playerQuery;
         EntityQuery worldObjectQuery;
+        EntityQuery healthChangeQuery; // the game's single list of pending damage/heals
 
         protected override void OnCreate()
         {
@@ -150,6 +152,7 @@ namespace PromiseRings
                 },
                 None = new[] { ComponentType.ReadOnly<PlayerGhost>() },
             });
+            healthChangeQuery = GetEntityQuery(ComponentType.ReadWrite<HealthChangeBuffer>());
             PromiseRingTeleport.Reset();
         }
 
@@ -157,6 +160,7 @@ namespace PromiseRings
         {
             PromiseRingTeleport.Reset();
             effects.Clear();
+            kindredSpirits.Clear();
         }
 
         protected override void OnUpdate()
@@ -214,6 +218,9 @@ namespace PromiseRings
 
             // 3. Arrival effects for players who have landed.
             effects.Update(EntityManager, World.Time.ElapsedTime);
+
+            // 4. Milestone 6: Kindred Spirits for carriers close to each other.
+            kindredSpirits.Update(EntityManager, list, HealthChangeList(), World.Time.ElapsedTime);
         }
 
         // Test mode: rings lying in the world. A dropped item is an object of type
@@ -249,6 +256,15 @@ namespace PromiseRings
                 objects.Dispose();
             }
             list.AddRange(droppedRings);
+        }
+
+        Entity HealthChangeList()
+        {
+            healthChangeQuery.CompleteDependency();
+            var entities = healthChangeQuery.ToEntityArray(Allocator.Temp);
+            var e = entities.Length > 0 ? entities[0] : Entity.Null;
+            entities.Dispose();
+            return e;
         }
 
         bool HasRing(DynamicBuffer<ContainedObjectsBuffer> inventory)
