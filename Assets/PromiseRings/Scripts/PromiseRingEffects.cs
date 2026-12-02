@@ -52,9 +52,19 @@ namespace PromiseRings
         // Stop waiting for an arrival after this many seconds (e.g. the teleport was refused).
         public const double ArrivalTimeoutSeconds = 10.0;
 
-        public static void Play(in Effect effect, Vector3 position)
+        /// <summary>
+        /// Plays an effect at a <b>world</b> position (the ECS one, e.g. LocalTransform.Position).
+        /// The game draws everything relative to a moving "render origin" near the camera
+        /// (CameraManager.RenderOrigo), and PlayPuff/PlaySfx expect that render position, the
+        /// same as a GameObject's transform.position. So: render = world - RenderOrigo.
+        /// (Passing the world position put the hearts far off screen, and the game skips
+        /// sounds whose position isn't on screen.)
+        /// </summary>
+        public static void Play(in Effect effect, Vector3 worldPosition)
         {
-            Debug.Log($"[PromiseRings] Playing {effect.puff} x{effect.particles} + {effect.sound} at {position} " +
+            var origin = Manager.camera != null ? (Vector3)Manager.camera.RenderOrigo : Vector3.zero;
+            var position = worldPosition - origin;
+            Debug.Log($"[PromiseRings] Playing {effect.puff} x{effect.particles} + {effect.sound} at world {worldPosition}, render {position} " +
                       $"(effects API {(API.Effects == null ? "missing" : "ok")}, audio API {(API.Audio == null ? "missing" : "ok")})");
             try
             {
@@ -189,7 +199,7 @@ namespace PromiseRings
             PromiseRingEffects.Play(new PromiseRingEffects.Effect
             {
                 puff = puff, particles = particles, sound = sound, volume = 1f, pitch = pitch,
-            }, player.transform.position);
+            }, player.WorldPosition);
             Manager.menu.quantumConsole.LogToConsole($"Played {puff} x{particles} with sound {sound} (pitch {pitch})");
         }
 
@@ -203,14 +213,14 @@ namespace PromiseRings
                 Manager.menu.quantumConsole.LogToConsole("You must be in-game to use this command.");
                 return;
             }
-            PromiseRingEffects.Play(PromiseRingEffects.Departure, player.transform.position);
+            PromiseRingEffects.Play(PromiseRingEffects.Departure, player.WorldPosition);
             player.StartCoroutine(PlayLater(player, 1.5f));
         }
 
-        static System.Collections.IEnumerator PlayLater(MonoBehaviour player, float seconds)
+        static System.Collections.IEnumerator PlayLater(PlayerController player, float seconds)
         {
             yield return new WaitForSeconds(seconds);
-            if (player != null) PromiseRingEffects.Play(PromiseRingEffects.Arrival, player.transform.position);
+            if (player != null) PromiseRingEffects.Play(PromiseRingEffects.Arrival, player.WorldPosition);
         }
     }
 }
