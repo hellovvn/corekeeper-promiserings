@@ -15,7 +15,7 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingsMod : IMod
     {
-        public const string Version = "0.5.0";
+        public const string Version = "0.6.0";
 
         // Must match the "Object Name" on each ring prefab's Object Authoring.
         // Any of these counts as "a Promise Ring" (pink and blue pair with each other).
@@ -51,6 +51,7 @@ namespace PromiseRings
         // Called for every asset in our mod's bundle as it's loaded.
         public void ModObjectLoaded(Object obj)
         {
+            Sweethearts.OnModObjectLoaded(obj);
         }
 
         public void Update()
