@@ -43,18 +43,21 @@ namespace PromiseRings
 
         public static readonly Effect Departure = new Effect
         {
-            puff = PuffID.Hearts, particles = 20, sound = SfxID.magicMirror1, volume = 1f, pitch = 1f, tint = RingPink,
+            puff = PuffID.Hearts, particles = 20, sound = SfxID.charm, volume = 1f, pitch = 1f, tint = RingPink,
         };
 
         // Same hearts as the departure.
         public static readonly Effect Arrival = new Effect
         {
-            puff = PuffID.Hearts, particles = 20, sound = SfxID.kiss, volume = 1f, pitch = 1f, tint = RingPink,
+            puff = PuffID.Hearts, particles = 20, sound = SfxID.charm, volume = 1f, pitch = 1f, tint = RingPink,
         };
 
         // On arrival the camera is still at the old spot for a moment, so the client waits until
         // the landing spot is on screen (at most this long) before playing the arrival hearts.
         public const float ArrivalMaxWaitSeconds = 4f;
+
+        // Sounds closer than this (tiles) to the local player play as UI sounds (see Play).
+        public const float NearMeTiles = 3f;
 
         // The arrival counts once the player is this close (tiles) to where they were sent.
         public const float ArrivedWithinTiles = 3f;
@@ -118,7 +121,16 @@ namespace PromiseRings
             }
             try
             {
-                API.Audio.PlaySfx((int)effect.sound, position, null, effect.volume, effect.pitch, (int)SfxType.EFFECTS);
+                // The teleport's fade also turns down the game's effect sounds, so a sound right
+                // where we are (our own departure/arrival, or our partner landing next to us)
+                // plays as a non-positional UI sound, which the fade leaves alone. Sounds farther
+                // away stay positional.
+                var player = Manager.main != null ? Manager.main.player : null;
+                bool nearMe = player != null && Vector3.Distance(player.WorldPosition, worldPosition) < NearMeTiles;
+                if (nearMe)
+                    AudioManager.SfxUI(effect.sound, effect.pitch, false, effect.volume, 0f, false, false, 0f);
+                else
+                    API.Audio.PlaySfx((int)effect.sound, position, null, effect.volume, effect.pitch, (int)SfxType.EFFECTS);
             }
             catch (System.Exception e)
             {

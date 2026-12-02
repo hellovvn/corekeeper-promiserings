@@ -10,8 +10,20 @@ every player's game when to play them (`Scripts/PromiseRingEffects.cs`):
 
 | When | Where | Effect (default) |
 |---|---|---|
-| The host sends the teleport | the spot the player leaves | `Hearts` particles x20 + `magicMirror1` sound |
-| The player shows up within 3 tiles of the destination (waits up to 10 s) | where they landed | `Hearts` particles x30 + `kiss` sound |
+| The host sends the teleport | the spot the player leaves | pink `Hearts` particles x20 + `charm` sound |
+| The player shows up within 3 tiles of the destination (waits up to 10 s) | where they landed | pink `Hearts` particles x20 + `charm` sound |
+
+Details that took some finding:
+
+- **Render position.** `PlayPuff`/`PlaySfx` take the position relative to the camera's moving
+  render origin (`world - Manager.camera.RenderOrigo`), not the world position.
+- **Pink.** The game's `Hearts` puff is white with a colour gradient and a lit shader, so it
+  looks grey in the dark. We recolour just the particles we emit to the ring's pink.
+- **Arrival timing.** The game's teleport fades the screen out and back in (`Manager.load`),
+  and the camera jumps while it's black. Each player's game holds the arrival hearts until
+  the spot is on screen, the camera has settled and the fade is done (at most 4 s).
+- **Sound.** That fade also turns down effect sounds, so a sound within 3 tiles of you plays
+  as a UI sound (`AudioManager.SfxUI`); farther ones stay positional.
 
 The host broadcasts a `PromiseRingEffectRpc` to every connected game, and
 `PromiseRingEffectsClientSystem` plays it there with the mod API's `API.Effects.PlayPuff`
