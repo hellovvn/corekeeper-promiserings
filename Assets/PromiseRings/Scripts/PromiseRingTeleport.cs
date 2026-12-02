@@ -127,6 +127,7 @@ namespace PromiseRings
     public partial class PromiseRingServerSystem : SystemBase
     {
         readonly List<ObjectID> ringIds = new List<ObjectID>();
+        readonly PromiseRingEffectsHost effects = new PromiseRingEffectsHost();
 
         // Plain EntityQuery, not SystemAPI.Query: the game's mod loader only rewrites SystemAPI
         // calls inside OnUpdate itself, and they throw anywhere else.
@@ -155,6 +156,7 @@ namespace PromiseRings
         protected override void OnDestroy()
         {
             PromiseRingTeleport.Reset();
+            effects.Clear();
         }
 
         protected override void OnUpdate()
@@ -202,8 +204,16 @@ namespace PromiseRings
                 EntityManager.AddComponentData(rpc, new SendRpcCommandRequest { TargetConnection = connection });
 
                 if (request.message.result == PromiseRingTeleportRpc.Result.Teleport)
+                {
                     Debug.Log($"[PromiseRings] Host: sending player {request.player.Index} to {request.message.partnerName} at {request.message.position}");
+                    // Milestone 5: hearts where they leave, and (once they land) where they arrive.
+                    var from = EntityManager.GetComponentData<LocalTransform>(request.player).Position;
+                    effects.OnTeleportSent(EntityManager, request.player, from, request.message.position, World.Time.ElapsedTime);
+                }
             }
+
+            // 3. Arrival effects for players who have landed.
+            effects.Update(EntityManager, World.Time.ElapsedTime);
         }
 
         // Test mode: rings lying in the world. A dropped item is an object of type
