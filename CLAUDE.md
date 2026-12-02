@@ -77,7 +77,14 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   sources, weighted by range². Other accessories can override it, which is accepted.
 - The TextDataBlock language addresses are copied from the SDK example; the game's
   LanguageDataBlocks aren't in the project until game assets are imported (AssetRipper 1.2.1).
-- Recipes for new items need the game's assets imported first (milestone 2).
+- Recipes (milestone 2): ingredients = `InventoryItemAuthoring.requiredObjectsToCraft` by
+  name (vanilla names are the `ObjectID` enum names, resolved via `API.Authoring.GetObjectID`).
+  A workbench's list is `CraftingAuthoring.canCraftObjects` (`moddedObjectID` for mod items),
+  read in `InventoryConverter.Convert(GameObject)`, which also stores the list the
+  DLC/boss-unlock filter rebuilds from. So vanilla workbenches are extended by a Harmony
+  prefix on that method, not by editing the entity buffer. Game assets aren't needed.
+- Mod `[HarmonyPatch]` classes are applied automatically by the game's mod loader
+  (`ModAPIModLoader.ApplyHarmonyPatches`); no `PatchAll` needed.
 - Teleport (milestone 4): `player.QueueInputAction(new UIInputActionData { action = UIInputAction.Teleport, position = ... })`
   as in the SDK example `TeleportAfterEating.cs`. RPCs use `IRpcCommand`.
 - CoreLib 5: the held-item module is `EquipmentSlotModule` (its docs call it EquipmentModule).

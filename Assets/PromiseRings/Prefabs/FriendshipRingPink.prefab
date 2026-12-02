@@ -85,7 +85,11 @@ MonoBehaviour:
   iconOffset: {x: 0, y: 0}
   smallIcon: {fileID: 21300000, guid: 2ddb28b0058c4edfb425e99fa9db5c93, type: 3}
   isStackable: 0
-  requiredObjectsToCraft: []
+  requiredObjectsToCraft:
+  - objectName: HeartBerry
+    amount: 5
+  - objectName: AncientGemstone
+    amount: 1
   craftingTime: 0
 --- !u!114 &1457614203595896034
 MonoBehaviour:

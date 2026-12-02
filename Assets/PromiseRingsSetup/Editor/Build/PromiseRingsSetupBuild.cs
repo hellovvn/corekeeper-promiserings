@@ -38,6 +38,15 @@ namespace PromiseRingsSetup
         // sources, weighted by range^2. So "intensity" here = radius in whole tiles.
         // (1 tile was too small to notice next to the player's normal light.)
         const float GlowIntensity = 3f;
+        // Recipe ingredients for each ring (milestone 2). Names are the game's ObjectID names;
+        // the game turns them into IDs with API.Authoring.GetObjectID, like the SDK's
+        // MyNewSword example ("Wood"). Which workbench crafts them is set in code
+        // (Scripts/JewelryWorkbenchRecipes.cs), because that workbench belongs to the game.
+        static readonly (string objectName, int amount)[] Recipe =
+        {
+            ("HeartBerry", 5),
+            ("AncientGemstone", 1),
+        };
         // The original single ring (before the pink/blue split); removed if still present.
         const string LegacyItem = "FriendshipRing";
 
@@ -82,6 +91,7 @@ namespace PromiseRingsSetup
                 SetRarity(prefab, rarity);
                 SetIcons(prefab, item);
                 SetHeldGlow(prefab, glow);
+                SetRecipe(prefab);
                 CreateAuthoringDataBlock(prefab, item);
                 CreateText(item, title);
             }
@@ -195,6 +205,17 @@ namespace PromiseRingsSetup
             EditorUtility.SetDirty(light);
             PrefabUtility.SavePrefabAsset(prefab);
             Log($"{prefab.name} glows when held ({color}, intensity {GlowIntensity})");
+        }
+
+        static void SetRecipe(GameObject prefab)
+        {
+            var inv = prefab.GetComponent<InventoryItemAuthoring>();
+            inv.requiredObjectsToCraft = new System.Collections.Generic.List<InventoryItemAuthoring.CraftingObject>();
+            foreach (var (objectName, amount) in Recipe)
+                inv.requiredObjectsToCraft.Add(new InventoryItemAuthoring.CraftingObject { objectName = objectName, amount = amount });
+            EditorUtility.SetDirty(inv);
+            PrefabUtility.SavePrefabAsset(prefab);
+            Log($"{prefab.name} recipe: {string.Join(" + ", System.Array.ConvertAll(Recipe, r => $"{r.amount} {r.objectName}"))}");
         }
 
         // ---- EntityAuthoringDataBlock (same as PugMod > Prefab Migration, for just our prefab)
