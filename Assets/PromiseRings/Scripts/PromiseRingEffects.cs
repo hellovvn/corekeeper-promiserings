@@ -54,8 +54,24 @@ namespace PromiseRings
 
         public static void Play(in Effect effect, Vector3 position)
         {
-            API.Effects.PlayPuff((int)effect.puff, position, effect.particles);
-            API.Audio.PlaySfx((int)effect.sound, position, null, effect.volume, effect.pitch, (int)SfxType.EFFECTS);
+            Debug.Log($"[PromiseRings] Playing {effect.puff} x{effect.particles} + {effect.sound} at {position} " +
+                      $"(effects API {(API.Effects == null ? "missing" : "ok")}, audio API {(API.Audio == null ? "missing" : "ok")})");
+            try
+            {
+                API.Effects.PlayPuff((int)effect.puff, position, effect.particles);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[PromiseRings] Particles failed: {e}");
+            }
+            try
+            {
+                API.Audio.PlaySfx((int)effect.sound, position, null, effect.volume, effect.pitch, (int)SfxType.EFFECTS);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[PromiseRings] Sound failed: {e}");
+            }
         }
     }
 
@@ -101,12 +117,14 @@ namespace PromiseRings
                 var p = pending[i];
                 if (now > p.deadline || !em.Exists(p.player) || !em.HasComponent<Unity.Transforms.LocalTransform>(p.player))
                 {
+                    Debug.Log($"[PromiseRings] Host: stopped waiting for player {p.player.Index} to arrive at {p.destination}");
                     pending.RemoveAt(i);
                     continue;
                 }
                 var pos = em.GetComponentData<Unity.Transforms.LocalTransform>(p.player).Position;
                 if (math.distance(new float2(pos.x, pos.z), p.destination) > PromiseRingEffects.ArrivedWithinTiles)
                     continue;
+                Debug.Log($"[PromiseRings] Host: player {p.player.Index} arrived at {pos}");
                 Broadcast(em, PromiseRingEffectRpc.Kind.Arrival, pos);
                 pending.RemoveAt(i);
             }
@@ -116,6 +134,7 @@ namespace PromiseRings
 
         static void Broadcast(EntityManager em, PromiseRingEffectRpc.Kind kind, float3 position)
         {
+            Debug.Log($"[PromiseRings] Host: broadcasting {kind} effect at {position}");
             var rpc = em.CreateEntity();
             em.AddComponentData(rpc, new PromiseRingEffectRpc { kind = kind, position = position });
             // No target connection = send to every connected game.
@@ -142,6 +161,7 @@ namespace PromiseRings
             EntityManager.DestroyEntity(rpcQuery);
             foreach (var msg in messages)
             {
+                Debug.Log($"[PromiseRings] Received {msg.kind} effect at {msg.position}");
                 var effect = msg.kind == PromiseRingEffectRpc.Kind.Arrival ? PromiseRingEffects.Arrival : PromiseRingEffects.Departure;
                 PromiseRingEffects.Play(effect, msg.position);
             }
