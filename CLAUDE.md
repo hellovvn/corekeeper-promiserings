@@ -114,6 +114,9 @@ teleport partner and the cooldown is 10 seconds instead of 5 minutes.
   ECS/world one (`LocalTransform.Position`, `WorldPosition`). Sounds off screen are skipped.
   They play only locally, so the host broadcasts an RPC (`SendRpcCommandRequest` with
   `TargetConnection = Entity.Null`).
+- The game's mod loader runs a code security check: **no `System.Reflection`** (incl. `AccessTools.Field`,
+  `GetType().Name`), or the mod fails to load (`has failed code security verification` in Player.log).
+  Use a Harmony patch on a public method instead (e.g. buff icon via `ConditionsTable.GetConditionInfo` postfix).
 - A mod slot type gets no held sprite from the game; `IModEquipmentSlot.UpdateSlotVisuals`
   draws it (`carryablePlaceItemSprite` = `smallIcon`, as `ActivatePlaceItemSprite` does).
 
