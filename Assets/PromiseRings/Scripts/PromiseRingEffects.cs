@@ -75,6 +75,14 @@ namespace PromiseRings
         public static bool IsOnScreen(Vector3 worldPosition) =>
             Manager.camera != null && Manager.camera.IsPointInViewport(ToRender(worldPosition), 0f);
 
+        /// <summary>
+        /// True once the camera has finished sliding to where it's heading (after a teleport it
+        /// glides over from the old spot; a spot can be "on screen" at the edge while it moves).
+        /// </summary>
+        public static bool CameraSettled() =>
+            Manager.camera != null &&
+            Vector3.Distance(Manager.camera.GetCameraCurrentPosition(), Manager.camera.GetCameraTargetPosition()) < 0.5f;
+
         public static void Play(in Effect effect, Vector3 worldPosition)
         {
             var position = ToRender(worldPosition);
@@ -259,9 +267,9 @@ namespace PromiseRings
             for (int i = waitingArrivals.Count - 1; i >= 0; i--)
             {
                 var arrival = waitingArrivals[i];
-                bool onScreen = PromiseRingEffects.IsOnScreen(arrival.position);
-                if (!onScreen && now < arrival.deadline) continue;
-                if (!onScreen) Debug.Log("[PromiseRings] Arrival spot never came on screen; playing anyway");
+                bool ready = PromiseRingEffects.IsOnScreen(arrival.position) && PromiseRingEffects.CameraSettled();
+                if (!ready && now < arrival.deadline) continue;
+                if (!ready) Debug.Log("[PromiseRings] Camera didn't settle on the arrival spot in time; playing anyway");
                 PromiseRingEffects.Play(PromiseRingEffects.Arrival, arrival.position);
                 waitingArrivals.RemoveAt(i);
             }
