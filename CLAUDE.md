@@ -17,6 +17,19 @@ This folder is a Core Keeper Mod SDK checkout with this mod's files laid over it
   DLLs, imported by the SDK), game assets, logs, or personal information (names, emails,
   absolute user paths). Don't widen the allow-list for those.
 
+## Git workflow: every change is a pull request
+
+- **Never commit straight to `main`.** For each change, create a branch from an
+  up-to-date `main` (`feat/…`, `fix/…`, `docs/…`, `chore/…`), commit there, push, and open
+  a PR with `gh pr create`. Keep it to one logical change per PR, e.g. a milestone or a fix.
+- PR title = short summary of the change (same style as the commit subject).
+- **After opening a PR, rename the Claude chat/session to `#<PR number> <PR title>`**,
+  e.g. `#1 Add pull request workflow to CLAUDE.md`. If a later PR is opened in the same
+  chat, rename it again to the newest PR.
+- Merge only when the user says to. Then switch back to `main` and pull.
+- Commits use the repo-local git identity (GitHub username + noreply email); don't change
+  it or use the global identity.
+
 ## Build and test
 
 Unity must be closed (one Editor per project). Logs go wherever `-logFile` points.
@@ -76,5 +89,5 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
 - Before changing art, show visual mock-ups (preview sheets in `tools/`) and let them pick.
 - Prefer doing Unity Editor work headlessly through the setup scripts instead of writing
   click-by-click guides.
-- Commit messages: short and descriptive, about the change itself. Don't describe how much
-  of the work was AI-assisted.
+- Commit messages and PR descriptions: short and descriptive, about the change itself.
+  Don't describe how much of the work was AI-assisted.
