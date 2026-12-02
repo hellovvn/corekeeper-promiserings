@@ -35,17 +35,26 @@ namespace PromiseRings
             public SfxID sound;
             public float volume;
             public float pitch;
+            public Color32 tint; // our particles are recoloured to this (alpha 0 = keep the game's colours)
         }
+
+        // The ring's pink (same as the icon's heart).
+        public static readonly Color32 RingPink = new Color32(255, 112, 166, 255);
 
         public static readonly Effect Departure = new Effect
         {
-            puff = PuffID.Hearts, particles = 20, sound = SfxID.magicMirror1, volume = 1f, pitch = 1f,
+            puff = PuffID.Hearts, particles = 20, sound = SfxID.magicMirror1, volume = 1f, pitch = 1f, tint = RingPink,
         };
 
+        // Same hearts as the departure.
         public static readonly Effect Arrival = new Effect
         {
-            puff = PuffID.Hearts, particles = 30, sound = SfxID.kiss, volume = 1f, pitch = 1f,
+            puff = PuffID.Hearts, particles = 20, sound = SfxID.kiss, volume = 1f, pitch = 1f, tint = RingPink,
         };
+
+        // On arrival the camera is still at the old spot for a moment, so the client waits until
+        // the landing spot is on screen (at most this long) before playing the arrival hearts.
+        public const float ArrivalMaxWaitSeconds = 3f;
 
         // The arrival counts once the player is this close (tiles) to where they were sent.
         public const float ArrivedWithinTiles = 3f;
@@ -60,15 +69,21 @@ namespace PromiseRings
         /// (Passing the world position put the hearts far off screen, and the game skips
         /// sounds whose position isn't on screen.)
         /// </summary>
+        public static Vector3 ToRender(Vector3 worldPosition) =>
+            worldPosition - (Manager.camera != null ? (Vector3)Manager.camera.RenderOrigo : Vector3.zero);
+
+        public static bool IsOnScreen(Vector3 worldPosition) =>
+            Manager.camera != null && Manager.camera.IsPointInViewport(ToRender(worldPosition), 0f);
+
         public static void Play(in Effect effect, Vector3 worldPosition)
         {
-            var origin = Manager.camera != null ? (Vector3)Manager.camera.RenderOrigo : Vector3.zero;
-            var position = worldPosition - origin;
+            var position = ToRender(worldPosition);
             Debug.Log($"[PromiseRings] Playing {effect.puff} x{effect.particles} + {effect.sound} at world {worldPosition}, render {position} " +
                       $"(effects API {(API.Effects == null ? "missing" : "ok")}, audio API {(API.Audio == null ? "missing" : "ok")})");
             try
             {
                 API.Effects.PlayPuff((int)effect.puff, position, effect.particles);
+                if (effect.tint.a > 0) Tint(effect.puff, position, effect.particles, effect.tint);
             }
             catch (System.Exception e)
             {
@@ -82,6 +97,56 @@ namespace PromiseRings
             {
                 Debug.LogError($"[PromiseRings] Sound failed: {e}");
             }
+        }
+
+        static readonly HashSet<ParticleSystem> described = new HashSet<ParticleSystem>();
+        static ParticleSystem.Particle[] particleBuffer = new ParticleSystem.Particle[256];
+
+        /// <summary>
+        /// Recolours the particles we just emitted. The game keeps a shared particle system
+        /// per puff type (named after its PuffID) and moves it to where the puff plays, so we
+        /// find the one at our position and change only its newest <paramref name="count"/>
+        /// particles. The game's other uses of the same puff (e.g. pets) keep their colours.
+        /// </summary>
+        static void Tint(PuffID puff, Vector3 renderPosition, int count, Color32 color)
+        {
+            string name = puff.ToString();
+            ParticleSystem system = null;
+            float best = 1f; // must be within 1 tile of where we played it
+            foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
+            {
+                var n = ps.gameObject.name;
+                if (n != name && n != name + "(Clone)") continue;
+                float d = Vector3.Distance(ps.transform.position, renderPosition);
+                if (d < best) { best = d; system = ps; }
+            }
+            if (system == null)
+            {
+                Debug.LogWarning($"[PromiseRings] Couldn't find the {name} particle system to tint");
+                return;
+            }
+            Describe(system);
+
+            int total = system.particleCount;
+            if (particleBuffer.Length < total) particleBuffer = new ParticleSystem.Particle[total];
+            int got = system.GetParticles(particleBuffer, total);
+            for (int i = Mathf.Max(0, got - count); i < got; i++)
+                particleBuffer[i].startColor = color;
+            system.SetParticles(particleBuffer, got);
+        }
+
+        // Logs how the game's puff is set up (once), so its colours can be checked in Player.log.
+        static void Describe(ParticleSystem ps)
+        {
+            if (!described.Add(ps)) return;
+            var main = ps.main;
+            var col = ps.colorOverLifetime;
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            Debug.Log($"[PromiseRings] Puff '{ps.gameObject.name}': startColor mode {main.startColor.mode} " +
+                      $"({main.startColor.colorMin} / {main.startColor.colorMax} / {main.startColor.color}), " +
+                      $"colorOverLifetime {(col.enabled ? col.color.mode.ToString() : "off")}, " +
+                      $"subEmitters {ps.subEmitters.subEmittersCount}, child systems {ps.GetComponentsInChildren<ParticleSystem>().Length - 1}, " +
+                      $"shader {(renderer != null && renderer.sharedMaterial != null ? renderer.sharedMaterial.shader.name : "?")}");
         }
     }
 
@@ -159,23 +224,47 @@ namespace PromiseRings
     {
         EntityQuery rpcQuery;
 
+        struct WaitingArrival
+        {
+            public Vector3 position; // world
+            public double deadline;
+        }
+
+        // Arrivals waiting for their spot to come on screen.
+        readonly List<WaitingArrival> waitingArrivals = new List<WaitingArrival>();
+
         protected override void OnCreate()
         {
             rpcQuery = GetEntityQuery(ComponentType.ReadOnly<PromiseRingEffectRpc>(), ComponentType.ReadOnly<ReceiveRpcCommandRequest>());
-            RequireForUpdate(rpcQuery);
         }
 
         protected override void OnUpdate()
         {
-            var messages = rpcQuery.ToComponentDataArray<PromiseRingEffectRpc>(Allocator.Temp);
-            EntityManager.DestroyEntity(rpcQuery);
-            foreach (var msg in messages)
+            double now = UnityEngine.Time.realtimeSinceStartupAsDouble;
+            if (!rpcQuery.IsEmpty)
             {
-                Debug.Log($"[PromiseRings] Received {msg.kind} effect at {msg.position}");
-                var effect = msg.kind == PromiseRingEffectRpc.Kind.Arrival ? PromiseRingEffects.Arrival : PromiseRingEffects.Departure;
-                PromiseRingEffects.Play(effect, msg.position);
+                var messages = rpcQuery.ToComponentDataArray<PromiseRingEffectRpc>(Allocator.Temp);
+                EntityManager.DestroyEntity(rpcQuery);
+                foreach (var msg in messages)
+                {
+                    Debug.Log($"[PromiseRings] Received {msg.kind} effect at {msg.position}");
+                    if (msg.kind == PromiseRingEffectRpc.Kind.Arrival)
+                        waitingArrivals.Add(new WaitingArrival { position = msg.position, deadline = now + PromiseRingEffects.ArrivalMaxWaitSeconds });
+                    else
+                        PromiseRingEffects.Play(PromiseRingEffects.Departure, msg.position);
+                }
+                messages.Dispose();
             }
-            messages.Dispose();
+
+            for (int i = waitingArrivals.Count - 1; i >= 0; i--)
+            {
+                var arrival = waitingArrivals[i];
+                bool onScreen = PromiseRingEffects.IsOnScreen(arrival.position);
+                if (!onScreen && now < arrival.deadline) continue;
+                if (!onScreen) Debug.Log("[PromiseRings] Arrival spot never came on screen; playing anyway");
+                PromiseRingEffects.Play(PromiseRingEffects.Arrival, arrival.position);
+                waitingArrivals.RemoveAt(i);
+            }
         }
     }
 
@@ -199,6 +288,7 @@ namespace PromiseRings
             PromiseRingEffects.Play(new PromiseRingEffects.Effect
             {
                 puff = puff, particles = particles, sound = sound, volume = 1f, pitch = pitch,
+                tint = PromiseRingEffects.RingPink,
             }, player.WorldPosition);
             Manager.menu.quantumConsole.LogToConsole($"Played {puff} x{particles} with sound {sound} (pitch {pitch})");
         }
