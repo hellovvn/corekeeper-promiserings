@@ -54,7 +54,7 @@ namespace PromiseRings
 
         // On arrival the camera is still at the old spot for a moment, so the client waits until
         // the landing spot is on screen (at most this long) before playing the arrival hearts.
-        public const float ArrivalMaxWaitSeconds = 3f;
+        public const float ArrivalMaxWaitSeconds = 4f;
 
         // The arrival counts once the player is this close (tiles) to where they were sent.
         public const float ArrivedWithinTiles = 3f;
@@ -82,6 +82,25 @@ namespace PromiseRings
         public static bool CameraSettled() =>
             Manager.camera != null &&
             Vector3.Distance(Manager.camera.GetCameraCurrentPosition(), Manager.camera.GetCameraTargetPosition()) < 0.5f;
+
+        // The game's teleport fades the screen (and sound effects) out and back in through
+        // LoadManager. Fade value while the screen is normal, taken when the departure plays.
+        static float visibleFadeValue = float.NaN;
+
+        public static float FadeValue() => Manager.load != null ? Manager.load.GetFadeValue() : float.NaN;
+
+        public static string FadeState() =>
+            Manager.load != null ? $"fade {Manager.load.GetFadeValue():0.00} {Manager.load.GetFadeDirection()}" : "no fade info";
+
+        public static void RememberVisibleFade() => visibleFadeValue = FadeValue();
+
+        /// <summary>True when the screen isn't faded (same fade value as before the teleport).</summary>
+        public static bool ScreenVisible()
+        {
+            if (Manager.load == null || float.IsNaN(visibleFadeValue)) return true;
+            return Manager.load.GetFadeDirection() != Pug.UnityExtensions.Fader.FadeDirection.Out &&
+                   Mathf.Abs(Manager.load.GetFadeValue() - visibleFadeValue) < 0.02f;
+        }
 
         public static void Play(in Effect effect, Vector3 worldPosition)
         {
@@ -235,6 +254,7 @@ namespace PromiseRings
         struct WaitingArrival
         {
             public Vector3 position; // world
+            public double earliest;
             public double deadline;
         }
 
@@ -255,11 +275,21 @@ namespace PromiseRings
                 EntityManager.DestroyEntity(rpcQuery);
                 foreach (var msg in messages)
                 {
-                    Debug.Log($"[PromiseRings] Received {msg.kind} effect at {msg.position}");
+                    Debug.Log($"[PromiseRings] Received {msg.kind} effect at {msg.position} ({PromiseRingEffects.FadeState()})");
                     if (msg.kind == PromiseRingEffectRpc.Kind.Arrival)
-                        waitingArrivals.Add(new WaitingArrival { position = msg.position, deadline = now + PromiseRingEffects.ArrivalMaxWaitSeconds });
+                    {
+                        waitingArrivals.Add(new WaitingArrival
+                        {
+                            position = msg.position,
+                            earliest = now + 0.25,
+                            deadline = now + PromiseRingEffects.ArrivalMaxWaitSeconds,
+                        });
+                    }
                     else
+                    {
+                        PromiseRingEffects.RememberVisibleFade();
                         PromiseRingEffects.Play(PromiseRingEffects.Departure, msg.position);
+                    }
                 }
                 messages.Dispose();
             }
@@ -267,9 +297,13 @@ namespace PromiseRings
             for (int i = waitingArrivals.Count - 1; i >= 0; i--)
             {
                 var arrival = waitingArrivals[i];
-                bool ready = PromiseRingEffects.IsOnScreen(arrival.position) && PromiseRingEffects.CameraSettled();
+                bool ready = now >= arrival.earliest &&
+                             PromiseRingEffects.IsOnScreen(arrival.position) &&
+                             PromiseRingEffects.CameraSettled() &&
+                             PromiseRingEffects.ScreenVisible();
                 if (!ready && now < arrival.deadline) continue;
-                if (!ready) Debug.Log("[PromiseRings] Camera didn't settle on the arrival spot in time; playing anyway");
+                Debug.Log($"[PromiseRings] Arrival hearts after {now - arrival.earliest + 0.25:0.00}s ({PromiseRingEffects.FadeState()}" +
+                          $"{(ready ? "" : ", gave up waiting for the screen")})");
                 PromiseRingEffects.Play(PromiseRingEffects.Arrival, arrival.position);
                 waitingArrivals.RemoveAt(i);
             }
