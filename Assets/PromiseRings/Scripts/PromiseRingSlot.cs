@@ -65,7 +65,7 @@ namespace PromiseRings
             // Right-click = "second interact" (the same button that eats food).
             if (!secondInteractHeld || hasItemInMouse) return false;
 
-            global::EquipmentSlot.StartCooldownForItem(ref equipmentAspect, sharedData, lookupData, CooldownSeconds);
+            global::EquipmentSlot.StartCooldownForItem(in equipmentAspect, sharedData, lookupData, CooldownSeconds);
 
             // Milestone 4 teleports here. For now: just log, once per side.
             // (The client re-runs predicted ticks, so only log the first time it sees this one.)
