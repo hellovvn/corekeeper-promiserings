@@ -1,0 +1,41 @@
+# Milestone 5: hearts and a sound on departure and arrival
+
+Goal: when a ring carries you to your partner, hearts burst where you leave and where you
+land, each with a sound, and everyone nearby sees and hears it.
+
+## How it works
+
+Particles and sounds only play on the computer that asks for them, so the **host** tells
+every player's game when to play them (`Scripts/PromiseRingEffects.cs`):
+
+| When | Where | Effect (default) |
+|---|---|---|
+| The host sends the teleport | the spot the player leaves | `Hearts` particles x20 + `magicMirror1` sound |
+| The player shows up within 3 tiles of the destination (waits up to 10 s) | where they landed | `Hearts` particles x30 + `kiss` sound |
+
+The host broadcasts a `PromiseRingEffectRpc` to every connected game, and
+`PromiseRingEffectsClientSystem` plays it there with the mod API's `API.Effects.PlayPuff`
+and `API.Audio.PlaySfx`. They are the game's own particles (`PuffID`) and sounds (`SfxID`),
+so no new art or audio files are needed.
+
+## Trying other effects
+
+Two console commands play effects on your own screen, at your position:
+
+- `promiseRingFxCurrent`: the current departure effect, then the arrival 1.5 s later.
+- `promiseRingFx <PuffID> <SfxID> [particles] [pitch]`: any combination, e.g.
+  `promiseRingFx Hearts kiss`, `promiseRingFx HeartsLingering charm 40`,
+  `promiseRingFx Hearts skillPointChime1 25 1.2`.
+
+Candidates found in the game: particles `Hearts`, `HeartsLingering`; sounds `kiss`,
+`charm`, `heal`, `magicMirror1`, `sparkle`, `Bell`, `catBell1`, `skillPointChime1`,
+`skillPointBellShort`, `maxHealthUp1`, `teleportationRod`. To change the defaults, edit
+`PromiseRingEffects.Departure` / `Arrival` and rebuild.
+
+## Testing (in game)
+
+1. Restart the game (mods load at startup).
+2. Console: `promiseRingFxCurrent`. You see hearts and hear both sounds.
+3. Teleport as in milestone 4 (with a second player, or `TestMode` and a dropped ring):
+   hearts and a sound where you leave, and again where you land.
+4. With a second player: the partner sees and hears your arrival next to them.
