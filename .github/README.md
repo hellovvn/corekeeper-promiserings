@@ -17,7 +17,7 @@ close to each other.
 | 1 | **Pink** and **Blue Promise Ring** items: icons, name, tooltip, soft coloured light while held | ✅ done |
 | 2 | Crafting recipe per colour at the **Jewelry Workbench**: 5 Heart Berry + 1 Ancient Gemstone | ✅ done |
 | 3 | Hold + right-click to use, per-player 5-minute cooldown | ✅ done |
-| 4 | Host-authoritative teleport to the nearest player carrying a ring | planned |
+| 4 | Host-authoritative teleport to the nearest player carrying a ring | ✅ done |
 | 5 | Heart particles + chime on departure/arrival | planned |
 | 6 | Kindred Spirits proximity buff (both players within ~10 tiles) | planned |
 

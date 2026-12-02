@@ -87,6 +87,9 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   (`ModAPIModLoader.ApplyHarmonyPatches`); no `PatchAll` needed.
 - Teleport (milestone 4): `player.QueueInputAction(new UIInputActionData { action = UIInputAction.Teleport, position = ... })`
   as in the SDK example `TeleportAfterEating.cs`. RPCs use `IRpcCommand`.
+- The game's mod loader only rewrites `SystemAPI` calls inside a system's `OnUpdate`; anywhere else
+  they throw `No suitable code replacement generated` at runtime. Use `EntityQuery`/`EntityManager` in helpers.
+  The host doesn't validate `UIInputAction.Teleport` (`TriggerUIActionsSystem`).
 - CoreLib 5: the held-item module is `EquipmentSlotModule` (its docs call it EquipmentModule).
 - CoreLib (milestone 3) is a Unity git package in `Packages/manifest.json`
   (`…CoreLib.git?path=/Package#5.0.1`) and a required mod dependency named `CoreLib`. The

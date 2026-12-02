@@ -2,6 +2,7 @@ using CoreLib.Submodule.EquipmentSlot;
 using CoreLib.Submodule.EquipmentSlot.Interface;
 using PlayerEquipment;
 using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace PromiseRings
@@ -65,14 +66,29 @@ namespace PromiseRings
             // Right-click = "second interact" (the same button that eats food).
             if (!secondInteractHeld || hasItemInMouse) return false;
 
-            global::EquipmentSlot.StartCooldownForItem(in equipmentAspect, sharedData, lookupData, CooldownSeconds);
+            // Only the host decides whether the ring fires, because only the host knows who
+            // carries the other rings. The cooldown it starts is synced to the player's game.
+            if (!sharedData.isServer) return true;
 
-            // Milestone 4 teleports here. For now: just log, once per side.
-            // (The client re-runs predicted ticks, so only log the first time it sees this one.)
-            if (sharedData.isServer)
-                Debug.Log($"[PromiseRings] Ring used by player entity {equipmentAspect.entity.Index} (host); cooldown {CooldownSeconds}s");
-            else if (sharedData.isFirstTimeFullyPredictingTick)
-                Debug.Log("[PromiseRings] Ring used (client)");
+            var self = equipmentAspect.entity;
+            if (!lookupData.localTransformLookup.TryGetComponent(self, out var transform)) return true;
+            var here = new float2(transform.Position.x, transform.Position.z);
+
+            if (!PromiseRingTeleport.TryFindPartner(self, here, out var partner))
+            {
+                // Nobody to go to: keep the ring ready instead of wasting the cooldown.
+                PromiseRingTeleport.QueueNotice(self, PromiseRingTeleportRpc.Result.NoPartner);
+                return true;
+            }
+            if (math.distance(partner.position, here) < PromiseRingTeleport.AlreadyTogetherTiles)
+            {
+                PromiseRingTeleport.QueueNotice(self, PromiseRingTeleportRpc.Result.AlreadyTogether, partner.name);
+                return true;
+            }
+
+            global::EquipmentSlot.StartCooldownForItem(in equipmentAspect, sharedData, lookupData, CooldownSeconds);
+            PromiseRingTeleport.QueueTeleport(self, partner);
+            Debug.Log($"[PromiseRings] Ring used by player entity {self.Index}; going to {partner.name}; cooldown {CooldownSeconds}s");
 
             return true; // consume the click
         }

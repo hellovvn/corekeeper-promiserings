@@ -15,7 +15,7 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingsMod : IMod
     {
-        public const string Version = "0.3.0";
+        public const string Version = "0.4.0";
 
         // Must match the "Object Name" on each ring prefab's Object Authoring.
         // Any of these counts as "a Promise Ring" (pink and blue pair with each other).
@@ -38,6 +38,8 @@ namespace PromiseRings
             EquipmentSlotModule.RegisterEquipmentSlot<PromiseRingSlot>(
                 PromiseRingSlot.ObjectTypeId, EquipmentSlotModule.EMPTY_PREFAB, new PromiseRingLogic());
             Debug.Log("[PromiseRings] Registered ring equipment slot");
+            if (PromiseRingTeleport.TestMode)
+                Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners");
         }
 
         // Runs once all mods are loaded.
