@@ -128,8 +128,22 @@ namespace PromiseRings
     {
         readonly List<ObjectID> ringIds = new List<ObjectID>();
 
+        // Plain EntityQuery, not SystemAPI.Query: the game's mod loader only rewrites SystemAPI
+        // calls inside OnUpdate itself, and they throw anywhere else.
+        EntityQuery playerQuery;
+        EntityQuery worldObjectQuery;
+
         protected override void OnCreate()
         {
+            playerQuery = GetEntityQuery(
+                ComponentType.ReadOnly<PlayerGhost>(),
+                ComponentType.ReadOnly<LocalTransform>(),
+                ComponentType.ReadOnly<ContainedObjectsBuffer>());
+            worldObjectQuery = GetEntityQuery(new EntityQueryDesc
+            {
+                All = new[] { ComponentType.ReadOnly<ObjectDataCD>(), ComponentType.ReadOnly<LocalTransform>() },
+                None = new[] { ComponentType.ReadOnly<PlayerGhost>() },
+            });
             PromiseRingTeleport.Reset();
         }
 
@@ -153,19 +167,20 @@ namespace PromiseRings
 
             // 1. Who is carrying a ring, and where.
             var list = new List<PromiseRingTeleport.Carrier>();
-            foreach (var (ghost, transform, inventory, entity) in SystemAPI
-                         .Query<RefRO<PlayerGhost>, RefRO<LocalTransform>, DynamicBuffer<ContainedObjectsBuffer>>()
-                         .WithEntityAccess())
+            playerQuery.CompleteDependency();
+            var players = playerQuery.ToEntityArray(Allocator.Temp);
+            foreach (var entity in players)
             {
-                if (!HasRing(inventory)) continue;
-                var p = transform.ValueRO.Position;
+                if (!HasRing(EntityManager.GetBuffer<ContainedObjectsBuffer>(entity, true))) continue;
+                var p = EntityManager.GetComponentData<LocalTransform>(entity).Position;
                 list.Add(new PromiseRingTeleport.Carrier
                 {
                     player = entity,
                     position = new float2(p.x, p.z),
-                    name = ghost.ValueRO.onlineName,
+                    name = EntityManager.GetComponentData<PlayerGhost>(entity).onlineName,
                 });
             }
+            players.Dispose();
             if (PromiseRingTeleport.TestMode) AddDroppedRings(list);
             PromiseRingTeleport.SetCarriers(list.ToArray());
 
@@ -194,17 +209,18 @@ namespace PromiseRings
 
         void AddDroppedRings(List<PromiseRingTeleport.Carrier> list)
         {
-            var now = SystemAPI.Time.ElapsedTime;
+            var now = World.Time.ElapsedTime;
             if (now >= nextDroppedScan)
             {
                 nextDroppedScan = now + 0.5;
                 droppedRings.Clear();
-                foreach (var (data, transform) in SystemAPI
-                             .Query<RefRO<ObjectDataCD>, RefRO<LocalTransform>>()
-                             .WithNone<PlayerGhost>())
+                worldObjectQuery.CompleteDependency();
+                var objects = worldObjectQuery.ToComponentDataArray<ObjectDataCD>(Allocator.Temp);
+                var transforms = worldObjectQuery.ToComponentDataArray<LocalTransform>(Allocator.Temp);
+                for (int i = 0; i < objects.Length; i++)
                 {
-                    if (!ringIds.Contains(data.ValueRO.objectID)) continue;
-                    var p = transform.ValueRO.Position;
+                    if (!ringIds.Contains(objects[i].objectID)) continue;
+                    var p = transforms[i].Position;
                     droppedRings.Add(new PromiseRingTeleport.Carrier
                     {
                         player = Entity.Null,
@@ -212,6 +228,8 @@ namespace PromiseRings
                         name = "a dropped ring (test)",
                     });
                 }
+                objects.Dispose();
+                transforms.Dispose();
             }
             list.AddRange(droppedRings);
         }
