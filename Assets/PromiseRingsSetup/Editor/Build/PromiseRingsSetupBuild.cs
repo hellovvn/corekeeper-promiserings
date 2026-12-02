@@ -1,0 +1,315 @@
+// PromiseRings setup, phase 2: does the milestone-1 Editor clicking for you.
+//   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer",
+//                       rename Scripts~ -> Scripts, build the pink + blue ring prefabs,
+//                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip).
+//   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
+// Run headless:
+//   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit
+//   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.BuildAndInstall -quit
+// Each step skips itself if already done, so re-running is safe.
+// Editor-only and outside Assets/PromiseRings, so it never ships with the mod.
+using System.IO;
+using PugMod;
+using UnityEditor;
+using UnityEngine;
+
+namespace PromiseRingsSetup
+{
+    public static class Setup
+    {
+        const string ModName = "PromiseRings";
+        const string ModDir = "Assets/" + ModName;
+        const string DataDir = ModDir + "/Data";
+        // The rings. Internal names must match PromiseRingsMod.RingObjectNames and must never
+        // change once people have them in saves. Each has its own icon, prefab and text.
+        // (The internal names say "FriendshipRing" for save compatibility; players see "Promise Ring".)
+        // Rarity sets the name colour in the tooltip: Epic = pink/purple, Rare = blue.
+        // Glow = the game's LightSourceAuthoring "glows when held in hand" light, like glowing
+        // plants; no drawn aura on the icon.
+        static readonly (string name, string title, Rarity rarity, Color glow)[] Items =
+        {
+            // pastel pink / soft teal-blue (fully saturated was far too strong in game)
+            ("FriendshipRingPink", "Pink Promise Ring", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
+            ("FriendshipRingBlue", "Blue Promise Ring", Rarity.Rare, new Color(0.38f, 0.86f, 0.95f)),
+        };
+        // How the game uses this (read from LightSourceConverter / ConditionsEffectsHandler):
+        // handGlow becomes ActAsLightSourceWhenHeldInHandCD with range = round(intensity), and
+        // range is the light's radius in tiles. It's merged with the player's other glow
+        // sources, weighted by range^2. So "intensity" here = radius in whole tiles.
+        // (1 tile was too small to notice next to the player's normal light.)
+        const float GlowIntensity = 3f;
+        // The original single ring (before the pink/blue split); removed if still present.
+        const string LegacyItem = "FriendshipRing";
+
+        static string PrefabPath(string item) => $"{ModDir}/Prefabs/{item}.prefab";
+        static string SpritePath(string item) => $"{ModDir}/Art/{item}.png";
+
+        const string Description =
+            "\"Wherever you are, I'll find you.\"\n" +
+            "Hold and use (right-click) to be carried to the side of the one who wears its match, however far apart you've wandered. The ring rests for 5 minutes after.\n" +
+            "Kindred Spirits: while your hearts are within 10 tiles of each other, you both slowly heal.";
+
+        // The game's 13 LanguageDataBlock addresses (low, high), copied from the SDK's
+        // official Examples (Workbench/Data/TextDataBlock/Items/MyNewSword1.asset).
+        // The third one is the primary language (English); it's the example's m_prevImportPrimaryEntry.
+        static readonly long[,] Languages =
+        {
+            { 8319415704751845611, -6023042414290333943 },
+            { -2957573344710624914, 6297677370195620808 },
+            { 681352171529052915, 2314507893210082619 },
+            { 6040640903323332866, 4472318406855671320 },
+            { 5554070574462901973, -3923471906115629047 },
+            { 4644340974835219079, -8672482724880852038 },
+            { -7722434995445778156, 2655981564484923289 },
+            { -2052239290651699458, -8389256263833660117 },
+            { 7851011593462244222, 4794823751170882376 },
+            { -998452581336238672, -1236628366252422438 },
+            { 555117963105384372, 3194402766475108890 },
+            { 7837645069971566515, 4238944138262099067 },
+            { 7031320391619404414, 5017443214120506826 },
+        };
+        const int PrimaryLanguage = 2;
+
+        public static void CreateModAndItem()
+        {
+            CreateMod();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            UseModDataContext();
+            RemoveLegacyItem();
+            foreach (var (item, title, rarity, glow) in Items)
+            {
+                var prefab = CreatePrefab(item);
+                SetRarity(prefab, rarity);
+                SetIcons(prefab, item);
+                SetHeldGlow(prefab, glow);
+                CreateAuthoringDataBlock(prefab, item);
+                CreateText(item, title);
+            }
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Log("CreateModAndItem done");
+        }
+
+        // ---- Create Mod -------------------------------------------------------------------
+
+        static void CreateMod()
+        {
+            var settingsPath = $"{ModDir}/{ModName}.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<ModBuilderSettings>(settingsPath);
+            if (settings == null)
+            {
+                settings = ModBuilderWindow.CreateNewMod(ModName);
+                if (settings == null) Fail("CreateNewMod returned null");
+                Log($"Created mod at {ModDir}");
+            }
+            // = the "Require for multiplayer" toggle (CreateMod.cs sets exactly this)
+            settings.metadata.requiredOn = ModMetadata.ModExistsOn.ClientAndServer;
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssetIfDirty(settings);
+
+            var staged = Path.Combine(ModDir, "Scripts~");
+            var scripts = Path.Combine(ModDir, "Scripts");
+            if (Directory.Exists(staged) && !Directory.Exists(scripts))
+            {
+                Directory.Move(staged, scripts);
+                Log("Renamed Scripts~ -> Scripts");
+            }
+        }
+
+        static void UseModDataContext()
+        {
+            ScriptableDataEditorUtility.CacheContexts();
+            if (!ScriptableDataEditorUtility.TryGetContextOfDirectory(DataDir, out var ctx))
+                Fail($"No Scriptable Data context for {DataDir}");
+            ScriptableDataEditorUtility.SetContext(ctx);
+        }
+
+        // ---- Prefab -----------------------------------------------------------------------
+
+        static GameObject CreatePrefab(string item)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(item));
+            if (existing != null) { Log($"Prefab {item} already exists"); return existing; }
+
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath(item));
+            if (sprite == null) Fail($"No sprite at {SpritePath(item)} (check its import settings)");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath(item)));
+            var go = new GameObject(item);
+            try
+            {
+                var obj = go.AddComponent<ObjectAuthoring>();
+                obj.objectName = item;
+                obj.initialAmount = 1;
+                obj.objectType = ObjectType.NonUsable; // milestone 3 swaps in a CoreLib mod type
+                obj.rarity = Rarity.Epic;
+
+                var inv = go.AddComponent<InventoryItemAuthoring>();
+                inv.icon = sprite;
+                inv.smallIcon = sprite;
+                inv.isStackable = false;
+                inv.requiredObjectsToCraft = new System.Collections.Generic.List<InventoryItemAuthoring.CraftingObject>();
+
+                var loc = go.AddComponent<LocalizationAuthoring>();
+                loc.termKey = item;
+
+                var prefab = PrefabUtility.SaveAsPrefabAsset(go, PrefabPath(item), out bool ok);
+                if (!ok || prefab == null) Fail("SaveAsPrefabAsset failed");
+                Log($"Created prefab {PrefabPath(item)}");
+                return prefab;
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        static void SetRarity(GameObject prefab, Rarity rarity)
+        {
+            var obj = prefab.GetComponent<ObjectAuthoring>();
+            if (obj.rarity == rarity) return;
+            obj.rarity = rarity;
+            EditorUtility.SetDirty(obj);
+            PrefabUtility.SavePrefabAsset(prefab);
+            Log($"{prefab.name} rarity -> {rarity}");
+        }
+
+        // icon = inventory/hotbar (with the soft aura); smallIcon = held in hand / dropped (plain).
+        static void SetIcons(GameObject prefab, string item)
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath(item));
+            var held = AssetDatabase.LoadAssetAtPath<Sprite>($"{ModDir}/Art/{item}Held.png");
+            if (icon == null || held == null) Fail($"Missing sprite for {item} (icon or Held)");
+            var inv = prefab.GetComponent<InventoryItemAuthoring>();
+            if (inv.icon == icon && inv.smallIcon == held) return;
+            inv.icon = icon;
+            inv.smallIcon = held;
+            EditorUtility.SetDirty(inv);
+            PrefabUtility.SavePrefabAsset(prefab);
+            Log($"{item}: icon = aura, smallIcon = plain");
+        }
+
+        static void SetHeldGlow(GameObject prefab, Color color)
+        {
+            var light = prefab.GetComponent<LightSourceAuthoring>();
+            if (light == null) light = prefab.AddComponent<LightSourceAuthoring>();
+            light.glowsWhenHeldInHand = true;
+            light.handGlow = new LightSourceAuthoring.LightSourceData { color = color, intensity = GlowIntensity };
+            EditorUtility.SetDirty(light);
+            PrefabUtility.SavePrefabAsset(prefab);
+            Log($"{prefab.name} glows when held ({color}, intensity {GlowIntensity})");
+        }
+
+        // ---- EntityAuthoringDataBlock (same as PugMod > Prefab Migration, for just our prefab)
+
+        static void CreateAuthoringDataBlock(GameObject prefab, string item)
+        {
+            var objectAuthoring = prefab.GetComponent<ObjectAuthoring>();
+            if (objectAuthoring.authoringRef.hasAddress) { Log($"EntityAuthoringDataBlock for {item} already linked"); return; }
+
+            if (!ScriptableDataEditorUtility.TryAddDataBlock<EntityAuthoringDataBlock>(null, item, false, out var block))
+                ScriptableDataEditorUtility.TryFindDataBlock(item, out block);
+            if (block == null) Fail("Could not create EntityAuthoringDataBlock");
+
+            block.prefab = prefab;
+            EditorUtility.SetDirty(block);
+
+            using (var so = new SerializedObject(objectAuthoring))
+            {
+                ScriptableDataEditorUtility.SetDataBlock(so.FindProperty("authoringRef"), block);
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorUtility.SetDirty(objectAuthoring);
+            PrefabUtility.SavePrefabAsset(prefab);
+            Log($"Created EntityAuthoringDataBlock {AssetDatabase.GetAssetPath(block)}");
+        }
+
+        // ---- TextDataBlock (name + tooltip), header "Items" ------------------------------
+
+        static void CreateText(string item, string title)
+        {
+            if (!ScriptableDataEditorUtility.TryAddDataBlock<TextDataBlock>("Items", item, false, out var text))
+                ScriptableDataEditorUtility.TryFindDataBlock("Items", item, out text);
+            if (text == null) Fail("Could not create TextDataBlock");
+
+            using (var so = new SerializedObject(text))
+            {
+                so.FindProperty("m_header").stringValue = "Items";
+                so.FindProperty("m_shouldBeLocalized").boolValue = true;
+
+                var keys = so.FindProperty("m_localizedTexts.keys");
+                var values = so.FindProperty("m_localizedTexts.values");
+                int n = Languages.GetLength(0);
+                keys.arraySize = n;
+                values.arraySize = n;
+                for (int i = 0; i < n; i++)
+                {
+                    SetAddress(keys.GetArrayElementAtIndex(i), i);
+                    FillEntry(values.GetArrayElementAtIndex(i), i, title);
+                }
+                // = "Mark Localization as Up-To-Date"
+                FillEntry(so.FindProperty("m_prevImportPrimaryEntry"), PrimaryLanguage, title);
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorUtility.SetDirty(text);
+            Log($"Wrote TextDataBlock {AssetDatabase.GetAssetPath(text)}");
+        }
+
+        static void SetAddress(SerializedProperty address, int lang)
+        {
+            address.FindPropertyRelative("m_low").longValue = Languages[lang, 0];
+            address.FindPropertyRelative("m_high").longValue = Languages[lang, 1];
+        }
+
+        static void FillEntry(SerializedProperty entry, int lang, string title)
+        {
+            SetAddress(entry.FindPropertyRelative("m_language.m_address"), lang);
+            // Same English text for every language, so nobody sees a blank tooltip.
+            entry.FindPropertyRelative("title").stringValue = title;
+            entry.FindPropertyRelative("description").stringValue = Description;
+        }
+
+        // ---- Remove the original single "FriendshipRing" (replaced by pink + blue) -------
+
+        static void RemoveLegacyItem()
+        {
+            var paths = new[]
+            {
+                PrefabPath(LegacyItem),
+                SpritePath(LegacyItem),
+                $"{DataDir}/EntityAuthoringDataBlock/{LegacyItem}.asset",
+                $"{DataDir}/TextDataBlock/Items/{LegacyItem}.asset",
+            };
+            foreach (var p in paths)
+            {
+                if (AssetDatabase.LoadMainAssetAtPath(p) != null && AssetDatabase.DeleteAsset(p))
+                    Log($"Removed old {p}");
+            }
+            ScriptableDataEditorUtility.InvalidateDataBlockCache();
+        }
+
+        // ---- Build and Install ------------------------------------------------------------
+
+        public static void BuildAndInstall()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<ModBuilderSettings>($"{ModDir}/{ModName}.asset");
+            if (settings == null) Fail("Mod not created yet, run CreateModAndItem first");
+
+            var gamePath = System.Environment.GetEnvironmentVariable("CK_GAME_PATH");
+            if (string.IsNullOrEmpty(gamePath)) gamePath = Import.DefaultGamePath;
+            var modsDir = Path.Combine(gamePath, "CoreKeeper_Data", "StreamingAssets", "Mods");
+            Directory.CreateDirectory(modsDir);
+
+            bool result = false;
+            ModBuilder.BuildMod(settings, modsDir, ok => result = ok);
+            if (!result) Fail("BuildMod failed (see errors above)");
+            Log($"Installed to {Path.Combine(modsDir, ModName)}");
+        }
+
+        static void Log(string msg) => Debug.Log($"[PromiseRingsSetup] {msg}");
+
+        static void Fail(string msg)
+        {
+            Debug.LogError($"[PromiseRingsSetup] FAILED: {msg}");
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            throw new System.Exception(msg);
+        }
+    }
+}

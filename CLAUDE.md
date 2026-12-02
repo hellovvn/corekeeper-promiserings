@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+Guidance for Claude when working on **Promise Rings**, a Core Keeper mod (Unity 6000.0.59f2,
+official Core Keeper Mod SDK, CoreLib from milestone 3). Public overview and build steps:
+[.github/README.md](.github/README.md).
+
+## Two git repos in one folder: read this first
+
+This folder is a Core Keeper Mod SDK checkout with this mod's files laid over it.
+
+- `.git` is **this mod's repo** (public on GitHub). Its `.gitignore` is an allow-list: only
+  `Assets/PromiseRings*`, `docs/`, `tools/`, `.github/README.md`, `CLAUDE.md` and
+  `.gitignore` can be committed.
+- `.git-sdk` is Pugstorm's SDK history, used only for SDK updates:
+  `git --git-dir=.git-sdk --work-tree=. pull`.
+- **Never commit** SDK files, anything in `Assets/Plugins/CoreKeeper` (the game's own
+  DLLs, imported by the SDK), game assets, logs, or personal information (names, emails,
+  absolute user paths). Don't widen the allow-list for those.
+
+## Build and test
+
+Unity must be closed (one Editor per project). Logs go wherever `-logFile` points.
+
+```powershell
+$unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
+& $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Import.UpdateGameFiles -quit -logFile import.log   # after a game update
+& $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit -logFile create.log   # prefabs, DataBlocks, text
+& $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Setup.BuildAndInstall -quit -logFile build.log     # into the game's Mods folder
+```
+
+- Item definitions (names, rarity, light colour, tooltip) live in
+  `Assets/PromiseRingsSetup/Editor/Build/PromiseRingsSetupBuild.cs`. Change them there and
+  re-run `CreateModAndItem` rather than hand-editing prefabs or DataBlock YAML.
+- Icons come from `python tools/make_ring_options.py --install` (design 21).
+- Success = `Successfully built mod at ...` and no `error CS` in the log. Harmony/MonoMod
+  "Failed to resolve" lines come from the SDK and are noise.
+- Core Keeper only loads mods at startup. After installing, the game must be restarted.
+  Testing in-game is done by the user. In the game console:
+  `spawnByName FriendshipRingPink 1`. Mod log lines are tagged `[PromiseRings]` in
+  `%USERPROFILE%\AppData\LocalLow\Pugstorm\Core Keeper\Player.log`.
+
+## Rules
+
+- **Don't guess game or SDK APIs.** Verify against the SDK source (`Packages/dev.pugstorm.mod`),
+  the SDK examples, CoreLib's source, or the game DLLs via `tools/dotnet/` (`typedump.cs`
+  lists types/fields, `ildump.cs` shows a method's strings/fields/calls, `cmddump.cs` lists
+  console commands; run with `dotnet run <file>.cs -- ...`). Ignore old BepInEx/IL2CPP/Thunderstore
+  tutorials; they don't apply to the current game.
+- The mod ships **C# source that the game compiles at load**. Never use editor-only
+  `#if` defines (e.g. `USE_PUG_OTHER`) in `Assets/PromiseRings/Scripts`.
+- Item IDs `FriendshipRingPink` / `FriendshipRingBlue` (objectName, termKey, file names)
+  **must never change**; saves reference them. The display name is "Pink/Blue Promise Ring".
+- Keep `Assets/PromiseRingsSetup` editor-only and outside the mod folder; it must never ship.
+
+## Verified engine facts (don't re-derive)
+
+- Item = prefab (`ObjectAuthoring`, `InventoryItemAuthoring`, `LocalizationAuthoring`) +
+  `EntityAuthoringDataBlock` + `TextDataBlock` under header `Items`, named after the termKey.
+- `InventoryItemAuthoring.icon` = inventory/hotbar sprite; `smallIcon` = held/dropped sprite.
+  Held items are drawn without partial alpha, so drawn auras only go on `icon`.
+- Name colour comes from rarity: Epic = pink/purple, Rare = blue.
+- `LightSourceAuthoring.glowsWhenHeldInHand` becomes `ActAsLightSourceWhenHeldInHandCD` with
+  `range = round(intensity)`, a radius in **tiles**. It's merged with the player's other glow
+  sources, weighted by range². Other accessories can override it, which is accepted.
+- The TextDataBlock language addresses are copied from the SDK example; the game's
+  LanguageDataBlocks aren't in the project until game assets are imported (AssetRipper 1.2.1).
+- Recipes for new items need the game's assets imported first (milestone 2).
+- Teleport (milestone 4): `player.QueueInputAction(new UIInputActionData { action = UIInputAction.Teleport, position = ... })`
+  as in the SDK example `TeleportAfterEating.cs`. RPCs use `IRpcCommand`.
+- CoreLib 5: the held-item module is `EquipmentSlotModule` (its docs call it EquipmentModule).
+
+## Working with the user
+
+- They're new to Core Keeper modding: explain what each step does and why, in plain words.
+- Work in the milestones listed in the README, and stop after each so they can test in game.
+- Before changing art, show visual mock-ups (preview sheets in `tools/`) and let them pick.
+- Prefer doing Unity Editor work headlessly through the setup scripts instead of writing
+  click-by-click guides.
+- Commit messages: short and descriptive, about the change itself. Don't describe how much
+  of the work was AI-assisted.

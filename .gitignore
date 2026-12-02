@@ -1,0 +1,23 @@
+# This repo holds ONLY the Promise Rings mod. It lives inside a checkout of the official
+# Core Keeper Mod SDK (a Unity project), whose files are not ours to publish, and the SDK
+# imports the game's own DLLs into Assets/Plugins/CoreKeeper, which must never be committed.
+# So: ignore everything, then allow our own paths back in.
+
+/*
+!/.gitignore
+!/.github/
+/.github/*
+!/.github/README.md
+!/CLAUDE.md
+!/docs/
+!/tools/
+
+!/Assets/
+/Assets/*
+!/Assets/PromiseRings/
+!/Assets/PromiseRings.meta
+!/Assets/PromiseRingsSetup/
+!/Assets/PromiseRingsSetup.meta
+
+# Python cache from the tools/ scripts
+__pycache__/

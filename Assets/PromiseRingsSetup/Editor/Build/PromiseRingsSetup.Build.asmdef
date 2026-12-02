@@ -1,0 +1,34 @@
+{
+    "name": "PromiseRingsSetup.Build",
+    "rootNamespace": "",
+    "references": [
+        "ModSDK.Editor",
+        "PugMod.SDK",
+        "PugMod.Importer",
+        "PromiseRingsSetup.Import",
+        "Unity.Entities",
+        "Unity.Mathematics",
+        "Unity.Collections"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "ScriptableData.dll",
+        "ScriptableData.Editor.dll",
+        "Pug.Base.dll",
+        "Pug.ECS.Authoring.dll",
+        "Pug.Other.dll",
+        "PugSprite.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "USE_PUG_OTHER",
+        "PUG_USE_STEAM"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

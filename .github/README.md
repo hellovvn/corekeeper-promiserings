@@ -1,0 +1,101 @@
+# Promise Rings: a Core Keeper mod
+
+A matching pair of rings for two co-op players. Hold your ring and use it to be carried to
+the side of whoever wears its match, and get a small **Kindred Spirits** buff while you're
+close to each other.
+
+<img src="../tools/PromiseRings_icons_8x.png" width="272" alt="Pink and Blue Promise Ring icons">
+
+> Fan-made mod, not affiliated with Pugstorm. This repo contains only the mod's own files.
+> It does **not** include the Core Keeper Mod SDK or any game files. You get those yourself
+> (see *Building*).
+
+## Status
+
+| Milestone | What | Status |
+|---|---|---|
+| 1 | **Pink** and **Blue Promise Ring** items: icons, name, tooltip, soft coloured light while held | ✅ done |
+| 2 | Crafting recipe per colour: 5 Heart Berry + 1 Ancient Gemstone | planned |
+| 3 | Hold + right-click to use, per-player 5-minute cooldown | planned |
+| 4 | Host-authoritative teleport to the nearest player carrying a ring | planned |
+| 5 | Heart particles + chime on departure/arrival | planned |
+| 6 | Kindred Spirits proximity buff (both players within ~10 tiles) | planned |
+
+Until the recipes exist, spawn the rings with the game's console:
+`spawnByName FriendshipRingPink 1` / `spawnByName FriendshipRingBlue 1`.
+
+The mod is marked **required for multiplayer**: everyone in the world needs it.
+
+## Building
+
+Requirements: Core Keeper (Steam), **Unity 6000.0.59f2** with **Linux Build Support (Mono)**,
+and Git.
+
+The mod lives *inside* the official [Core Keeper Mod SDK](https://github.com/Pugstorm/CoreKeeperModSDK)
+Unity project. This repo's files are laid over an SDK checkout. The SDK keeps its own git
+history in `.git-sdk`, so the two don't mix:
+
+```powershell
+git clone https://github.com/Pugstorm/CoreKeeperModSDK.git corekeeper-promiserings
+cd corekeeper-promiserings
+Rename-Item .git .git-sdk                     # keep the SDK's history for SDK updates
+git init -b main
+git remote add origin https://github.com/hellovvn/corekeeper-promiserings.git
+git fetch origin
+git checkout -f -B main --track origin/main
+```
+
+Then build headless (no Editor clicking needed; Unity must be closed and signed in to a
+licence):
+
+```powershell
+$unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
+# 1. Import the game's DLLs into the SDK (re-run after a Core Keeper update)
+& $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Import.UpdateGameFiles -quit -logFile import.log
+# 2. Create/refresh the mod, ring prefabs, DataBlocks and text (safe to re-run)
+& $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit -logFile create.log
+# 3. Build and install into Core Keeper's Mods folder
+& $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Setup.BuildAndInstall -quit -logFile build.log
+```
+
+Set `CK_GAME_PATH` if Core Keeper isn't in the default Steam folder. Restart the game after
+installing; mods are only loaded at startup.
+
+Pull SDK updates with `git --git-dir=.git-sdk --work-tree=. pull` (add `--unshallow` the
+first time if the clone was shallow).
+
+## Layout
+
+```
+Assets/PromiseRings/        the mod (everything that ships)
+  Art/                      icons: <Colour>.png = inventory icon (soft aura),
+                            <Colour>Held.png = held/dropped sprite (no aura)
+  Prefabs/                  FriendshipRingPink / FriendshipRingBlue items
+  Data/                     DataBlocks: entity registration + name/tooltip text
+  Scripts/                  C# (shipped as source; the game compiles it at load)
+  PromiseRings.asset        mod build settings
+Assets/PromiseRingsSetup/   editor-only automation used by the commands above (never ships)
+docs/                       per-milestone notes
+tools/                      sprite generators (pure-stdlib Python) and .NET DLL inspectors
+```
+
+## Design notes
+
+- **Two items, one per player:** `FriendshipRingPink` ("Pink Promise Ring", Epic) and
+  `FriendshipRingBlue` ("Blue Promise Ring", Rare). The rarity sets the name colour. A
+  recipe makes one kind of item, so each colour has its own recipe at half the cost. Any
+  ring pairs with any other. (The internal IDs predate the "Promise Ring" name and stay as
+  they are so existing rings keep working.)
+- **Held item, not worn:** select it on the hotbar and use it (right-click). Milestone 3
+  uses CoreLib's EquipmentSlot module (`EquipmentSlotModule.RegisterEquipmentSlot<T>` +
+  `ModObjectTypeAuthoring`), the same mechanism modded tools use, which runs in the game's
+  own equipment system on client and host.
+- **Glow:** the held light is the game's `LightSourceAuthoring` "glows when held in hand".
+  Its intensity is rounded and used as the light radius in tiles (currently 3). Other glow
+  accessories can override it. The held sprite has no drawn aura, because the game draws
+  held items without partial transparency.
+- **The friend only needs a ring somewhere in their inventory** to be teleported to.
+  Kindred Spirits applies when both carry a ring and are within ~10 tiles.
+
+Icons are generated by `tools/make_ring_options.py` (design 21);
+`python tools/make_ring_options.py --install` re-exports them.

@@ -1,0 +1,52 @@
+using PugMod;
+using UnityEngine;
+
+namespace PromiseRings
+{
+    /// <summary>
+    /// Entry point of the mod. The game finds any class implementing IMod in our
+    /// assembly and calls these methods. (Same pattern as the SDK's
+    /// Examples/ModUtilities/EnableConsole.cs.)
+    ///
+    /// Milestone 1: the ring itself is pure data (prefab + DataBlocks), so this
+    /// class only proves our code is loaded. Later milestones hook in here.
+    /// </summary>
+    public class PromiseRingsMod : IMod
+    {
+        public const string Version = "0.1.2";
+
+        // Must match the "Object Name" on each ring prefab's Object Authoring.
+        // Any of these counts as "a Promise Ring" (pink and blue pair with each other).
+        // (Internal IDs keep their original "FriendshipRing" names so existing rings stay valid.)
+        public static readonly string[] RingObjectNames = { "FriendshipRingPink", "FriendshipRingBlue" };
+
+        // Runs very early, before game content is set up.
+        public void EarlyInit()
+        {
+            Debug.Log($"[PromiseRings] EarlyInit v{Version}");
+
+            // Turns on the game's built-in Quantum Console (opened in game with the
+            // console key). Handy for reading our log lines while testing.
+            Manager.enableConsole = true;
+        }
+
+        // Runs once all mods are loaded.
+        public void Init()
+        {
+            Debug.Log("[PromiseRings] Init - mod loaded");
+        }
+
+        // Called for every asset in our mod's bundle as it's loaded.
+        public void ModObjectLoaded(Object obj)
+        {
+        }
+
+        public void Update()
+        {
+        }
+
+        public void Shutdown()
+        {
+        }
+    }
+}
