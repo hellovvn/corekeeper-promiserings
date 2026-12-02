@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.NetCode;
+using Unity.Transforms;
+using UnityEngine;
+
+namespace PromiseRings
+{
+    /// <summary>
+    /// Milestone 4: the teleport.
+    ///
+    /// The host decides everything (who is a valid partner, where to go, the cooldown), so a
+    /// client can't teleport on its own. It goes like this:
+    ///
+    ///   1. <see cref="PromiseRingServerSystem"/> (host) keeps a list of every player carrying a
+    ///      ring anywhere in their inventory, and where they stand.
+    ///   2. A player right-clicks a held ring. <see cref="PromiseRingLogic"/> (on the host) picks
+    ///      the nearest other ring carrier, starts the 5-minute cooldown and queues a request.
+    ///   3. The host system sends that player's game a <see cref="PromiseRingTeleportRpc"/> with
+    ///      the destination.
+    ///   4. <see cref="PromiseRingClientSystem"/> (on that player's game) asks the game to
+    ///      teleport, the same way clicking a waypoint on the map does
+    ///      (<c>UIInputAction.Teleport</c>, as in the SDK example TeleportAfterEating.cs).
+    /// </summary>
+    public static class PromiseRingTeleport
+    {
+        // Closer than this (in tiles) counts as "already together": no teleport, no cooldown.
+        public const float AlreadyTogetherTiles = 2f;
+
+        // How often (seconds) a player is told "no partner" while holding right-click.
+        const double NoPartnerMessageInterval = 2.0;
+
+        public struct Carrier
+        {
+            public Entity player;
+            public float2 position; // world x, z (tiles)
+            public FixedString32Bytes name;
+        }
+
+        public struct Request
+        {
+            public Entity player;
+            public PromiseRingTeleportRpc message;
+        }
+
+        // Written by the host system on the main thread, read by the ring logic (which CoreLib runs
+        // in a job). Each update swaps in a new array, so readers always see a complete list.
+        static volatile Carrier[] carriers = Array.Empty<Carrier>();
+        internal static readonly ConcurrentQueue<Request> Requests = new ConcurrentQueue<Request>();
+        static readonly Dictionary<Entity, DateTime> lastNoPartnerMessage = new Dictionary<Entity, DateTime>();
+
+        internal static void SetCarriers(Carrier[] list) => carriers = list;
+
+        internal static void Reset()
+        {
+            carriers = Array.Empty<Carrier>();
+            while (Requests.TryDequeue(out _)) { }
+            lock (lastNoPartnerMessage) lastNoPartnerMessage.Clear();
+        }
+
+        /// <summary>Nearest ring carrier other than <paramref name="self"/>. Host only.</summary>
+        public static bool TryFindPartner(Entity self, float2 from, out Carrier partner)
+        {
+            partner = default;
+            float best = float.MaxValue;
+            foreach (var c in carriers)
+            {
+                if (c.player == self) continue;
+                float d = math.distancesq(c.position, from);
+                if (d < best) { best = d; partner = c; }
+            }
+            return best < float.MaxValue;
+        }
+
+        internal static void QueueTeleport(Entity player, Carrier partner) =>
+            Requests.Enqueue(new Request
+            {
+                player = player,
+                message = new PromiseRingTeleportRpc
+                {
+                    result = PromiseRingTeleportRpc.Result.Teleport,
+                    position = partner.position,
+                    partnerName = partner.name,
+                },
+            });
+
+        /// <summary>Tells the player why nothing happened (rate-limited, as right-click repeats every tick).</summary>
+        internal static void QueueNotice(Entity player, PromiseRingTeleportRpc.Result result, FixedString32Bytes partnerName = default)
+        {
+            var now = DateTime.UtcNow;
+            lock (lastNoPartnerMessage)
+            {
+                if (lastNoPartnerMessage.TryGetValue(player, out var last) &&
+                    (now - last).TotalSeconds < NoPartnerMessageInterval) return;
+                lastNoPartnerMessage[player] = now;
+            }
+            Requests.Enqueue(new Request
+            {
+                player = player,
+                message = new PromiseRingTeleportRpc { result = result, partnerName = partnerName },
+            });
+        }
+    }
+
+    /// <summary>Host → one player's game: "teleport here" (or why not).</summary>
+    public struct PromiseRingTeleportRpc : IRpcCommand
+    {
+        public enum Result : byte { Teleport, NoPartner, AlreadyTogether }
+
+        public Result result;
+        public float2 position;
+        public FixedString32Bytes partnerName;
+    }
+
+    /// <summary>Host side: tracks ring carriers and sends queued teleports to the right player.</summary>
+    [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation)]
+    [UpdateInGroup(typeof(SimulationSystemGroup))]
+    public partial class PromiseRingServerSystem : SystemBase
+    {
+        NativeList<ObjectID> ringIds;
+
+        protected override void OnCreate()
+        {
+            ringIds = new NativeList<ObjectID>(Allocator.Persistent);
+            PromiseRingTeleport.Reset();
+        }
+
+        protected override void OnDestroy()
+        {
+            ringIds.Dispose();
+            PromiseRingTeleport.Reset();
+        }
+
+        protected override void OnUpdate()
+        {
+            // Mod item IDs are assigned at load, so look them up once they exist.
+            if (ringIds.Length < PromiseRingsMod.RingObjectNames.Length)
+            {
+                ringIds.Clear();
+                foreach (var name in PromiseRingsMod.RingObjectNames)
+                {
+                    var id = PugMod.API.Authoring.GetObjectID(name);
+                    if (id != ObjectID.None) ringIds.Add(id);
+                }
+            }
+
+            // 1. Who is carrying a ring, and where.
+            var list = new List<PromiseRingTeleport.Carrier>();
+            foreach (var (ghost, transform, inventory, entity) in SystemAPI
+                         .Query<RefRO<PlayerGhost>, RefRO<LocalTransform>, DynamicBuffer<ContainedObjectsBuffer>>()
+                         .WithEntityAccess())
+            {
+                if (!HasRing(inventory)) continue;
+                var p = transform.ValueRO.Position;
+                list.Add(new PromiseRingTeleport.Carrier
+                {
+                    player = entity,
+                    position = new float2(p.x, p.z),
+                    name = ghost.ValueRO.onlineName,
+                });
+            }
+            PromiseRingTeleport.SetCarriers(list.ToArray());
+
+            // 2. Send queued teleports / notices to the player who used the ring.
+            while (PromiseRingTeleport.Requests.TryDequeue(out var request))
+            {
+                if (!EntityManager.Exists(request.player) || !EntityManager.HasComponent<PlayerGhost>(request.player))
+                    continue;
+                var connection = EntityManager.GetComponentData<PlayerGhost>(request.player).connection;
+                if (!EntityManager.Exists(connection)) continue;
+
+                var rpc = EntityManager.CreateEntity();
+                EntityManager.AddComponentData(rpc, request.message);
+                EntityManager.AddComponentData(rpc, new SendRpcCommandRequest { TargetConnection = connection });
+
+                if (request.message.result == PromiseRingTeleportRpc.Result.Teleport)
+                    Debug.Log($"[PromiseRings] Host: sending player {request.player.Index} to {request.message.partnerName} at {request.message.position}");
+            }
+        }
+
+        bool HasRing(DynamicBuffer<ContainedObjectsBuffer> inventory)
+        {
+            for (int i = 0; i < inventory.Length; i++)
+            {
+                var id = inventory[i].objectID;
+                if (id != ObjectID.None && ringIds.Contains(id)) return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>Player side: receives the host's answer and starts the teleport.</summary>
+    [WorldSystemFilter(WorldSystemFilterFlags.ClientSimulation)]
+    [UpdateInGroup(typeof(SimulationSystemGroup))]
+    public partial class PromiseRingClientSystem : SystemBase
+    {
+        EntityQuery rpcQuery;
+
+        protected override void OnCreate()
+        {
+            rpcQuery = GetEntityQuery(ComponentType.ReadOnly<PromiseRingTeleportRpc>(), ComponentType.ReadOnly<ReceiveRpcCommandRequest>());
+            RequireForUpdate(rpcQuery);
+        }
+
+        protected override void OnUpdate()
+        {
+            var messages = rpcQuery.ToComponentDataArray<PromiseRingTeleportRpc>(Allocator.Temp);
+            EntityManager.DestroyEntity(rpcQuery);
+
+            foreach (var msg in messages)
+            {
+                switch (msg.result)
+                {
+                    case PromiseRingTeleportRpc.Result.Teleport:
+                        var player = Manager.main != null ? Manager.main.player : null;
+                        if (player == null)
+                        {
+                            Debug.LogWarning("[PromiseRings] Teleport received but there is no local player");
+                            break;
+                        }
+                        Debug.Log($"[PromiseRings] Teleporting to {msg.partnerName} at {msg.position}");
+                        // Same call the map uses for waypoints; the host then moves us there.
+                        player.QueueInputAction(new UIInputActionData
+                        {
+                            action = UIInputAction.Teleport,
+                            position = msg.position,
+                        });
+                        break;
+                    case PromiseRingTeleportRpc.Result.NoPartner:
+                        Debug.Log("[PromiseRings] Nobody else is carrying a Promise Ring");
+                        break;
+                    case PromiseRingTeleportRpc.Result.AlreadyTogether:
+                        Debug.Log($"[PromiseRings] Already next to {msg.partnerName}");
+                        break;
+                }
+            }
+            messages.Dispose();
+        }
+    }
+}
