@@ -62,7 +62,7 @@ namespace PromiseRingsSetup
         const string Description =
             "\"Wherever you are, I'll find you.\"\n" +
             "Hold and use (right-click) to be carried to the side of the one who wears its match, however far apart you've wandered. The ring rests for 5 minutes after.\n" +
-            "Kindred Spirits: while your hearts are within 10 tiles of each other, you both slowly heal.";
+            "Sweethearts: while your hearts are within 10 tiles of each other, you both slowly heal.";
 
         // The game's 13 LanguageDataBlock addresses (low, high), copied from the SDK's
         // official Examples (Workbench/Data/TextDataBlock/Items/MyNewSword1.asset).
@@ -103,7 +103,7 @@ namespace PromiseRingsSetup
                 CreateText("Items", item, title, Description);
             }
             // Milestone 6: the buff's name in the buff bar (term "Conditions/<BuffId>").
-            CreateText("Conditions", KindredSpiritsBuffId, KindredSpiritsText, "");
+            CreateText("Conditions", SweetheartsBuffId, SweetheartsText, "");
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Log("CreateModAndItem done");
@@ -274,10 +274,10 @@ namespace PromiseRingsSetup
 
         // ---- TextDataBlock (name + tooltip) ----------------------------------------------
 
-        // Must match KindredSpirits.BuffId (the game condition slot the buff uses).
-        const string KindredSpiritsBuffId = "AffixUnused3";
+        // Must match Sweethearts.BuffId (the game condition slot the buff uses).
+        const string SweetheartsBuffId = "AffixUnused3";
         // {0} = health per second, filled in by the game's buff tooltip.
-        const string KindredSpiritsText = "Kindred Spirits: {0} health per second";
+        const string SweetheartsText = "Sweethearts: {0} health per second";
 
         static void CreateText(string header, string item, string title, string description)
         {

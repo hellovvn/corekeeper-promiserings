@@ -7,7 +7,7 @@ using UnityEngine;
 namespace PromiseRings
 {
     /// <summary>
-    /// Milestone 6: the Kindred Spirits buff. While two ring carriers are within
+    /// Milestone 6: the Sweethearts buff. While two ring carriers are within
     /// <see cref="RangeTiles"/> of each other, both slowly heal and see a buff in their buff bar.
     ///
     /// How it fits into the game:
@@ -16,13 +16,13 @@ namespace PromiseRings
     ///     (HealFromConditionsSystem). The game then clamps it to max health and syncs it.
     ///   - Buff bar: the bar shows the player's conditions, each with the icon from the game's
     ///     condition table. We use a condition slot the game leaves unused
-    ///     (<see cref="BuffId"/>, no effect of its own), hand out our icon for it (<see cref="KindredSpiritsIconPatch"/>), and
+    ///     (<see cref="BuffId"/>, no effect of its own), hand out our icon for it (<see cref="SweetheartsIconPatch"/>), and
     ///     give it a name through a TextDataBlock (term "Conditions/AffixUnused3").
     ///     It does nothing by itself; it only shows that the buff is on.
     ///
     /// In test mode a ring lying on the ground counts as a partner here too.
     /// </summary>
-    public static class KindredSpirits
+    public static class Sweethearts
     {
         public const float RangeTiles = 10f;
 
@@ -43,11 +43,11 @@ namespace PromiseRings
         /// <summary>Called for each asset in our mod bundle; keeps the buff icon.</summary>
         internal static void OnModObjectLoaded(Object obj)
         {
-            if (Icon != null || obj == null || obj.name != "KindredSpirits") return;
+            if (Icon != null || obj == null || obj.name != "Sweethearts") return;
             if (obj is Sprite sprite) Icon = sprite;
             else if (obj is Texture2D tex)
                 Icon = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 16f);
-            if (Icon != null) Debug.Log("[PromiseRings] Kindred Spirits icon loaded");
+            if (Icon != null) Debug.Log("[PromiseRings] Sweethearts icon loaded");
         }
 
         // ---- host: who is together, healing and the buff -----------------------------
@@ -112,14 +112,14 @@ namespace PromiseRings
                         });
 
                     if (!buffed.Contains(player))
-                        Debug.Log($"[PromiseRings] Kindred Spirits on for player {player.Index} (+{amount} health/s)");
+                        Debug.Log($"[PromiseRings] Sweethearts on for player {player.Index} (+{amount} health/s)");
                 }
 
                 // Parted: take the buff away now rather than letting it run out.
                 foreach (var player in buffed)
                 {
                     if (together.Contains(player)) continue;
-                    Debug.Log($"[PromiseRings] Kindred Spirits off for player {player.Index}");
+                    Debug.Log($"[PromiseRings] Sweethearts off for player {player.Index}");
                     if (em.Exists(player) && em.HasBuffer<RemoveConditionsBuffer>(player))
                         em.GetBuffer<RemoveConditionsBuffer>(player).Add(new RemoveConditionsBuffer { conditionId = BuffId });
                 }
@@ -135,24 +135,24 @@ namespace PromiseRings
     /// allow reflection, so we can't edit the table itself.
     /// </summary>
     [HarmonyPatch(typeof(ConditionsTable), "GetConditionInfo")]
-    public static class KindredSpiritsIconPatch
+    public static class SweetheartsIconPatch
     {
         static bool loggedSizes;
 
         [HarmonyPostfix]
         public static void Postfix(ConditionID conditionID, ref ConditionInfo __result)
         {
-            if (conditionID == KindredSpirits.BuffId && KindredSpirits.Icon != null)
+            if (conditionID == Sweethearts.BuffId && Sweethearts.Icon != null)
             {
-                __result.Id = KindredSpirits.BuffId;
-                __result.icon = KindredSpirits.Icon;
+                __result.Id = Sweethearts.BuffId;
+                __result.icon = Sweethearts.Icon;
             }
-            else if (!loggedSizes && __result.icon != null && KindredSpirits.Icon != null)
+            else if (!loggedSizes && __result.icon != null && Sweethearts.Icon != null)
             {
                 // Once, to compare our icon with the game's.
                 loggedSizes = true;
                 var game = __result.icon;
-                Debug.Log($"[PromiseRings] Game buff icons are {game.rect.width}x{game.rect.height} px at {game.pixelsPerUnit} ppu, ours {KindredSpirits.Icon.rect.width}x{KindredSpirits.Icon.rect.height} at {KindredSpirits.Icon.pixelsPerUnit}");
+                Debug.Log($"[PromiseRings] Game buff icons are {game.rect.width}x{game.rect.height} px at {game.pixelsPerUnit} ppu, ours {Sweethearts.Icon.rect.width}x{Sweethearts.Icon.rect.height} at {Sweethearts.Icon.pixelsPerUnit}");
             }
         }
     }

@@ -51,7 +51,7 @@ namespace PromiseRings
         // Called for every asset in our mod's bundle as it's loaded.
         public void ModObjectLoaded(Object obj)
         {
-            KindredSpirits.OnModObjectLoaded(obj);
+            Sweethearts.OnModObjectLoaded(obj);
         }
 
         public void Update()

@@ -128,7 +128,7 @@ namespace PromiseRings
     {
         readonly List<ObjectID> ringIds = new List<ObjectID>();
         readonly PromiseRingEffectsHost effects = new PromiseRingEffectsHost();
-        readonly KindredSpirits.Host kindredSpirits = new KindredSpirits.Host();
+        readonly Sweethearts.Host sweethearts = new Sweethearts.Host();
 
         // Plain EntityQuery, not SystemAPI.Query: the game's mod loader only rewrites SystemAPI
         // calls inside OnUpdate itself, and they throw anywhere else.
@@ -160,7 +160,7 @@ namespace PromiseRings
         {
             PromiseRingTeleport.Reset();
             effects.Clear();
-            kindredSpirits.Clear();
+            sweethearts.Clear();
         }
 
         protected override void OnUpdate()
@@ -219,8 +219,8 @@ namespace PromiseRings
             // 3. Arrival effects for players who have landed.
             effects.Update(EntityManager, World.Time.ElapsedTime);
 
-            // 4. Milestone 6: Kindred Spirits for carriers close to each other.
-            kindredSpirits.Update(EntityManager, list, HealthChangeList(), World.Time.ElapsedTime);
+            // 4. Milestone 6: Sweethearts for carriers close to each other.
+            sweethearts.Update(EntityManager, list, HealthChangeList(), World.Time.ElapsedTime);
         }
 
         // Test mode: rings lying in the world. A dropped item is an object of type

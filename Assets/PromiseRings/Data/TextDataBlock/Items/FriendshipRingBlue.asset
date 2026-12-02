@@ -61,7 +61,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -74,7 +74,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -87,7 +87,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -100,7 +100,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -113,7 +113,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -126,7 +126,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -139,7 +139,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -152,7 +152,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -165,7 +165,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -178,7 +178,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -191,7 +191,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -204,7 +204,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
     - m_language:
         m_address:
@@ -217,7 +217,7 @@ MonoBehaviour:
         to be carried to the side of the one who wears its match, however far apart
         you''ve wandered. The ring rests for 5 minutes after.
 
-        Kindred Spirits:
+        Sweethearts:
         while your hearts are within 10 tiles of each other, you both slowly heal.'
   m_localizationHint: 
   m_prevImportPrimaryEntry:
@@ -232,7 +232,7 @@ MonoBehaviour:
       to be carried to the side of the one who wears its match, however far apart
       you''ve wandered. The ring rests for 5 minutes after.
 
-      Kindred Spirits:
+      Sweethearts:
       while your hearts are within 10 tiles of each other, you both slowly heal.'
   m_shouldBeLocalized: 1
   m_header: Items

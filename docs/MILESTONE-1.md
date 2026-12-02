@@ -129,7 +129,7 @@ the PNG. It's 16×16.)
      ```
      "Wherever you are, I'll find you."
      Hold and use (right-click) to teleport to the nearest friend who also carries a Friendship Ring. Cooldown: 5 minutes.
-     Kindred Spirits: while two ring-bearers are within 10 tiles, both slowly regenerate health.
+     Sweethearts: while two ring-bearers are within 10 tiles, both slowly regenerate health.
      ```
      ("Right-click" is the default *secondary use* button. If you'd rather it be
      left-click, say so before milestone 3.)

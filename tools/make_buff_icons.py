@@ -1,8 +1,8 @@
-"""Kindred Spirits buff icon designs (16x16, and 14x14 from round 3 on).
+"""Sweethearts buff icon designs (16x16, and 14x14 from round 3 on).
 
-    python tools/make_buff_icons.py            ->  tools/KindredSpirits_options_8x.png
-                                                   tools/KindredSpirits_options2_8x.png (two-heart variants)
-    python tools/make_buff_icons.py --install  ->  Assets/PromiseRings/Art/KindredSpirits.png (the chosen one)
+    python tools/make_buff_icons.py            ->  tools/Sweethearts_options_8x.png
+                                                   tools/Sweethearts_options2_8x.png (two-heart variants)
+    python tools/make_buff_icons.py --install  ->  Assets/PromiseRings/Art/Sweethearts.png (the chosen one)
 
 Each design is shown large (8x) and at a near in-game size (3x) on a buff-slot
 background.
@@ -369,7 +369,7 @@ def install():
     SIZE = SIZE3
     grid, _ = CHOSEN()
     rows = [[(*PAL[k], 255) if k else (0, 0, 0, 0) for k in row] for row in grid]
-    out = ROOT / "Assets" / "PromiseRings" / "Art" / "KindredSpirits.png"
+    out = ROOT / "Assets" / "PromiseRings" / "Art" / "Sweethearts.png"
     write_png(out, rows, SIZE, SIZE, rgba=True)
     print("wrote", out)
 
@@ -378,7 +378,7 @@ if __name__ == "__main__":
     if "--install" in sys.argv:
         install()
     else:
-        render(DESIGNS, "KindredSpirits_options_8x.png")
-        render(DESIGNS2, "KindredSpirits_options2_8x.png")
+        render(DESIGNS, "Sweethearts_options_8x.png")
+        render(DESIGNS2, "Sweethearts_options2_8x.png")
         SIZE = SIZE3
-        render(DESIGNS3, "KindredSpirits_options3_8x.png")
+        render(DESIGNS3, "Sweethearts_options3_8x.png")
