@@ -18,7 +18,7 @@ close to each other.
 | 2 | Crafting recipe per colour at the **Jewelry Workbench**: 5 Heart Berry + 1 Ancient Gemstone | ✅ done |
 | 3 | Hold + right-click to use, per-player 5-minute cooldown | ✅ done |
 | 4 | Host-authoritative teleport to the nearest player carrying a ring | ✅ done |
-| 5 | Heart particles + chime on departure/arrival | testing |
+| 5 | Pink hearts + a sound when you leave and land | ✅ done |
 | 6 | Kindred Spirits proximity buff (both players within ~10 tiles) | planned |
 
 For quick testing you can also spawn the rings with the game's console:

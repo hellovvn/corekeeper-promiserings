@@ -1,12 +1,10 @@
 using System.Collections.Generic;
 using PugMod;
-using QFSW.QC;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
 using UnityEngine;
-using UnityEngine.Scripting;
 
 namespace PromiseRings
 {
@@ -23,8 +21,7 @@ namespace PromiseRings
     ///     (the game's teleport takes a moment), then sends it at their new spot.
     ///
     /// The effects reuse the game's own particles (<see cref="PuffID"/>) and sounds
-    /// (<see cref="SfxID"/>). To audition others in game, use the console command
-    /// <c>promiseRingFx &lt;PuffID&gt; &lt;SfxID&gt;</c> (see <see cref="PromiseRingFxCommands"/>).
+    /// (<see cref="SfxID"/>), so no new art or audio files are needed.
     /// </summary>
     public static class PromiseRingEffects
     {
@@ -92,9 +89,6 @@ namespace PromiseRings
 
         public static float FadeValue() => Manager.load != null ? Manager.load.GetFadeValue() : float.NaN;
 
-        public static string FadeState() =>
-            Manager.load != null ? $"fade {Manager.load.GetFadeValue():0.00} {Manager.load.GetFadeDirection()}" : "no fade info";
-
         public static void RememberVisibleFade() => visibleFadeValue = FadeValue();
 
         /// <summary>True when the screen isn't faded (same fade value as before the teleport).</summary>
@@ -108,8 +102,6 @@ namespace PromiseRings
         public static void Play(in Effect effect, Vector3 worldPosition)
         {
             var position = ToRender(worldPosition);
-            Debug.Log($"[PromiseRings] Playing {effect.puff} x{effect.particles} + {effect.sound} at world {worldPosition}, render {position} " +
-                      $"(effects API {(API.Effects == null ? "missing" : "ok")}, audio API {(API.Audio == null ? "missing" : "ok")})");
             try
             {
                 API.Effects.PlayPuff((int)effect.puff, position, effect.particles);
@@ -138,7 +130,6 @@ namespace PromiseRings
             }
         }
 
-        static readonly HashSet<ParticleSystem> described = new HashSet<ParticleSystem>();
         static ParticleSystem.Particle[] particleBuffer = new ParticleSystem.Particle[256];
 
         /// <summary>
@@ -164,7 +155,6 @@ namespace PromiseRings
                 Debug.LogWarning($"[PromiseRings] Couldn't find the {name} particle system to tint");
                 return;
             }
-            Describe(system);
 
             int total = system.particleCount;
             if (particleBuffer.Length < total) particleBuffer = new ParticleSystem.Particle[total];
@@ -172,20 +162,6 @@ namespace PromiseRings
             for (int i = Mathf.Max(0, got - count); i < got; i++)
                 particleBuffer[i].startColor = color;
             system.SetParticles(particleBuffer, got);
-        }
-
-        // Logs how the game's puff is set up (once), so its colours can be checked in Player.log.
-        static void Describe(ParticleSystem ps)
-        {
-            if (!described.Add(ps)) return;
-            var main = ps.main;
-            var col = ps.colorOverLifetime;
-            var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            Debug.Log($"[PromiseRings] Puff '{ps.gameObject.name}': startColor mode {main.startColor.mode} " +
-                      $"({main.startColor.colorMin} / {main.startColor.colorMax} / {main.startColor.color}), " +
-                      $"colorOverLifetime {(col.enabled ? col.color.mode.ToString() : "off")}, " +
-                      $"subEmitters {ps.subEmitters.subEmittersCount}, child systems {ps.GetComponentsInChildren<ParticleSystem>().Length - 1}, " +
-                      $"shader {(renderer != null && renderer.sharedMaterial != null ? renderer.sharedMaterial.shader.name : "?")}");
         }
     }
 
@@ -231,14 +207,12 @@ namespace PromiseRings
                 var p = pending[i];
                 if (now > p.deadline || !em.Exists(p.player) || !em.HasComponent<Unity.Transforms.LocalTransform>(p.player))
                 {
-                    Debug.Log($"[PromiseRings] Host: stopped waiting for player {p.player.Index} to arrive at {p.destination}");
                     pending.RemoveAt(i);
                     continue;
                 }
                 var pos = em.GetComponentData<Unity.Transforms.LocalTransform>(p.player).Position;
                 if (math.distance(new float2(pos.x, pos.z), p.destination) > PromiseRingEffects.ArrivedWithinTiles)
                     continue;
-                Debug.Log($"[PromiseRings] Host: player {p.player.Index} arrived at {pos}");
                 Broadcast(em, PromiseRingEffectRpc.Kind.Arrival, pos);
                 pending.RemoveAt(i);
             }
@@ -287,7 +261,6 @@ namespace PromiseRings
                 EntityManager.DestroyEntity(rpcQuery);
                 foreach (var msg in messages)
                 {
-                    Debug.Log($"[PromiseRings] Received {msg.kind} effect at {msg.position} ({PromiseRingEffects.FadeState()})");
                     if (msg.kind == PromiseRingEffectRpc.Kind.Arrival)
                     {
                         waitingArrivals.Add(new WaitingArrival
@@ -314,57 +287,9 @@ namespace PromiseRings
                              PromiseRingEffects.CameraSettled() &&
                              PromiseRingEffects.ScreenVisible();
                 if (!ready && now < arrival.deadline) continue;
-                Debug.Log($"[PromiseRings] Arrival hearts after {now - arrival.earliest + 0.25:0.00}s ({PromiseRingEffects.FadeState()}" +
-                          $"{(ready ? "" : ", gave up waiting for the screen")})");
                 PromiseRingEffects.Play(PromiseRingEffects.Arrival, arrival.position);
                 waitingArrivals.RemoveAt(i);
             }
-        }
-    }
-
-    /// <summary>
-    /// Console command for trying out effects in game, e.g. <c>promiseRingFx Hearts kiss</c>.
-    /// Plays only on your own screen, at your position. With no arguments it plays the
-    /// current departure and then the arrival effect.
-    /// </summary>
-    public static class PromiseRingFxCommands
-    {
-        [Preserve]
-        [CommandWithModSupport("promiseRingFx", "Promise Rings: preview a particle + sound at your position, e.g. promiseRingFx Hearts kiss")]
-        public static void Preview(PuffID puff, SfxID sound, int particles = 25, float pitch = 1f)
-        {
-            var player = Manager.main != null ? Manager.main.player : null;
-            if (player == null)
-            {
-                Manager.menu.quantumConsole.LogToConsole("You must be in-game to use this command.");
-                return;
-            }
-            PromiseRingEffects.Play(new PromiseRingEffects.Effect
-            {
-                puff = puff, particles = particles, sound = sound, volume = 1f, pitch = pitch,
-                tint = PromiseRingEffects.RingPink,
-            }, player.WorldPosition);
-            Manager.menu.quantumConsole.LogToConsole($"Played {puff} x{particles} with sound {sound} (pitch {pitch})");
-        }
-
-        [Preserve]
-        [CommandWithModSupport("promiseRingFxCurrent", "Promise Rings: preview the current departure (now) and arrival (after 1.5 s) effects")]
-        public static void PreviewCurrent()
-        {
-            var player = Manager.main != null ? Manager.main.player : null;
-            if (player == null)
-            {
-                Manager.menu.quantumConsole.LogToConsole("You must be in-game to use this command.");
-                return;
-            }
-            PromiseRingEffects.Play(PromiseRingEffects.Departure, player.WorldPosition);
-            player.StartCoroutine(PlayLater(player, 1.5f));
-        }
-
-        static System.Collections.IEnumerator PlayLater(PlayerController player, float seconds)
-        {
-            yield return new WaitForSeconds(seconds);
-            if (player != null) PromiseRingEffects.Play(PromiseRingEffects.Arrival, player.WorldPosition);
         }
     }
 }

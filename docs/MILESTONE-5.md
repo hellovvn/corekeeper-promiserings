@@ -30,24 +30,16 @@ The host broadcasts a `PromiseRingEffectRpc` to every connected game, and
 and `API.Audio.PlaySfx`. They are the game's own particles (`PuffID`) and sounds (`SfxID`),
 so no new art or audio files are needed.
 
-## Trying other effects
+## Changing the effect
 
-Two console commands play effects on your own screen, at your position:
-
-- `promiseRingFxCurrent`: the current departure effect, then the arrival 1.5 s later.
-- `promiseRingFx <PuffID> <SfxID> [particles] [pitch]`: any combination, e.g.
-  `promiseRingFx Hearts kiss`, `promiseRingFx HeartsLingering charm 40`,
-  `promiseRingFx Hearts skillPointChime1 25 1.2`.
-
-Candidates found in the game: particles `Hearts`, `HeartsLingering`; sounds `kiss`,
-`charm`, `heal`, `magicMirror1`, `sparkle`, `Bell`, `catBell1`, `skillPointChime1`,
-`skillPointBellShort`, `maxHealthUp1`, `teleportationRod`. To change the defaults, edit
-`PromiseRingEffects.Departure` / `Arrival` and rebuild.
+The particles and sound are set in `PromiseRingEffects.Departure` / `Arrival`; edit them and
+rebuild. Other candidates found in the game: particles `HeartsLingering`; sounds `kiss`,
+`charm`, `sparkle`, `magicMirror1`, `Bell`, `catBell1`, `skillPointChime1`,
+`skillPointBellShort`, `maxHealthUp1`, `teleportationRod`.
 
 ## Testing (in game)
 
 1. Restart the game (mods load at startup).
-2. Console: `promiseRingFxCurrent`. You see hearts and hear both sounds.
-3. Teleport as in milestone 4 (with a second player, or `TestMode` and a dropped ring):
-   hearts and a sound where you leave, and again where you land.
-4. With a second player: the partner sees and hears your arrival next to them.
+2. Teleport as in milestone 4 (with a second player, or `TestMode` and a dropped ring):
+   pink hearts and the `heal` sound where you leave, and again where you land.
+3. With a second player: the partner sees and hears your arrival next to them.
