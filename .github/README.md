@@ -15,13 +15,13 @@ close to each other.
 | Milestone | What | Status |
 |---|---|---|
 | 1 | **Pink** and **Blue Promise Ring** items: icons, name, tooltip, soft coloured light while held | ✅ done |
-| 2 | Crafting recipe per colour: 5 Heart Berry + 1 Ancient Gemstone | planned |
+| 2 | Crafting recipe per colour at the **Jewelry Workbench**: 5 Heart Berry + 1 Ancient Gemstone | 🧪 testing |
 | 3 | Hold + right-click to use, per-player 5-minute cooldown | planned |
 | 4 | Host-authoritative teleport to the nearest player carrying a ring | planned |
 | 5 | Heart particles + chime on departure/arrival | planned |
 | 6 | Kindred Spirits proximity buff (both players within ~10 tiles) | planned |
 
-Until the recipes exist, spawn the rings with the game's console:
+For quick testing you can also spawn the rings with the game's console:
 `spawnByName FriendshipRingPink 1` / `spawnByName FriendshipRingBlue 1`.
 
 The mod is marked **required for multiplayer**: everyone in the world needs it.
@@ -86,6 +86,10 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
   recipe makes one kind of item, so each colour has its own recipe at half the cost. Any
   ring pairs with any other. (The internal IDs predate the "Promise Ring" name and stay as
   they are so existing rings keep working.)
+- **Recipe at a game workbench:** each ring lists its ingredients on its prefab. A small
+  Harmony patch (`Scripts/JewelryWorkbenchRecipes.cs`) adds both rings to the Jewelry
+  Workbench's (and Advanced Jewelry Workbench's) recipe list just before the game reads it,
+  so no game assets or CoreLib are needed for this.
 - **Held item, not worn:** select it on the hotbar and use it (right-click). Milestone 3
   uses CoreLib's EquipmentSlot module (`EquipmentSlotModule.RegisterEquipmentSlot<T>` +
   `ModObjectTypeAuthoring`), the same mechanism modded tools use, which runs in the game's
