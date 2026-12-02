@@ -121,24 +121,22 @@ namespace PromiseRings
     [UpdateInGroup(typeof(SimulationSystemGroup))]
     public partial class PromiseRingServerSystem : SystemBase
     {
-        NativeList<ObjectID> ringIds;
+        readonly List<ObjectID> ringIds = new List<ObjectID>();
 
         protected override void OnCreate()
         {
-            ringIds = new NativeList<ObjectID>(Allocator.Persistent);
             PromiseRingTeleport.Reset();
         }
 
         protected override void OnDestroy()
         {
-            ringIds.Dispose();
             PromiseRingTeleport.Reset();
         }
 
         protected override void OnUpdate()
         {
             // Mod item IDs are assigned at load, so look them up once they exist.
-            if (ringIds.Length < PromiseRingsMod.RingObjectNames.Length)
+            if (ringIds.Count < PromiseRingsMod.RingObjectNames.Length)
             {
                 ringIds.Clear();
                 foreach (var name in PromiseRingsMod.RingObjectNames)
