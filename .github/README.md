@@ -15,8 +15,8 @@ close to each other.
 | Milestone | What | Status |
 |---|---|---|
 | 1 | **Pink** and **Blue Promise Ring** items: icons, name, tooltip, soft coloured light while held | ✅ done |
-| 2 | Crafting recipe per colour at the **Jewelry Workbench**: 5 Heart Berry + 1 Ancient Gemstone | 🧪 testing |
-| 3 | Hold + right-click to use, per-player 5-minute cooldown | planned |
+| 2 | Crafting recipe per colour at the **Jewelry Workbench**: 5 Heart Berry + 1 Ancient Gemstone | ✅ done |
+| 3 | Hold + right-click to use, per-player 5-minute cooldown | 🧪 testing |
 | 4 | Host-authoritative teleport to the nearest player carrying a ring | planned |
 | 5 | Heart particles + chime on departure/arrival | planned |
 | 6 | Kindred Spirits proximity buff (both players within ~10 tiles) | planned |
@@ -25,6 +25,8 @@ For quick testing you can also spawn the rings with the game's console:
 `spawnByName FriendshipRingPink 1` / `spawnByName FriendshipRingBlue 1`.
 
 The mod is marked **required for multiplayer**: everyone in the world needs it.
+It needs **[CoreLib](https://github.com/CoreKeeperMods/CoreLib) 5.0.1+**, installed from the
+in-game Mods menu (mod.io).
 
 ## Building
 
@@ -45,12 +47,21 @@ git fetch origin
 git checkout -f -B main --track origin/main
 ```
 
+Add CoreLib (the modding library the ring's right-click use is built on) as a Unity
+package: put this line at the top of `"dependencies"` in `Packages/manifest.json`. Unity
+downloads it with git on the next start.
+
+```json
+"ck.modding.corelib": "https://github.com/CoreKeeperMods/CoreLib.git?path=/Package#5.0.1",
+```
+
 Then build headless (no Editor clicking needed; Unity must be closed and signed in to a
 licence):
 
 ```powershell
 $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
-# 1. Import the game's DLLs into the SDK (re-run after a Core Keeper update)
+# 1. Import the game's DLLs into the SDK (re-run after a Core Keeper update; if CoreLib
+#    fails to compile against the old DLLs, remove its manifest line for this step)
 & $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Import.UpdateGameFiles -quit -logFile import.log
 # 2. Create/refresh the mod, ring prefabs, DataBlocks and text (safe to re-run)
 & $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit -logFile create.log
@@ -90,10 +101,12 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
   Harmony patch (`Scripts/JewelryWorkbenchRecipes.cs`) adds both rings to the Jewelry
   Workbench's (and Advanced Jewelry Workbench's) recipe list just before the game reads it,
   so no game assets or CoreLib are needed for this.
-- **Held item, not worn:** select it on the hotbar and use it (right-click). Milestone 3
-  uses CoreLib's EquipmentSlot module (`EquipmentSlotModule.RegisterEquipmentSlot<T>` +
-  `ModObjectTypeAuthoring`), the same mechanism modded tools use, which runs in the game's
-  own equipment system on client and host.
+- **Held item, not worn:** select it on the hotbar and use it (right-click). The rings
+  get their own object type and equipment slot through CoreLib's EquipmentSlot module
+  (`ModObjectTypeAuthoring` on the prefabs, `Scripts/PromiseRingSlot.cs`), the same
+  mechanism modded tools use, which runs in the game's own equipment system on client and
+  host. The 5-minute rest is the game's own per-player item cooldown, so the hotbar shows
+  the usual cooldown sweep. Details: [docs/MILESTONE-3.md](../docs/MILESTONE-3.md).
 - **Glow:** the held light is the game's `LightSourceAuthoring` "glows when held in hand".
   Its intensity is rounded and used as the light radius in tiles (currently 3). Other glow
   accessories can override it. The held sprite has no drawn aura, because the game draws

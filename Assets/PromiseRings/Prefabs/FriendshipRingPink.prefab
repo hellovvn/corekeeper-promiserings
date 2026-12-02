@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4024465944445597394}
   - component: {fileID: 1457614203595896034}
   - component: {fileID: -5252086895496718614}
+  - component: {fileID: -6441947338176986949}
   m_Layer: 0
   m_Name: FriendshipRingPink
   m_TagString: Untagged
@@ -129,3 +130,16 @@ MonoBehaviour:
   tableGlow:
     conditionID: 0
     value: 0
+--- !u!114 &-6441947338176986949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4211579927982730038}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 440de59d79c25b744bf6777b351833eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  objectTypeId: PromiseRings:PromiseRing
