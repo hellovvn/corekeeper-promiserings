@@ -141,7 +141,12 @@ namespace PromiseRings
                 ComponentType.ReadOnly<ContainedObjectsBuffer>());
             worldObjectQuery = GetEntityQuery(new EntityQueryDesc
             {
-                All = new[] { ComponentType.ReadOnly<ObjectDataCD>(), ComponentType.ReadOnly<LocalTransform>() },
+                All = new[]
+                {
+                    ComponentType.ReadOnly<ObjectDataCD>(),
+                    ComponentType.ReadOnly<LocalTransform>(),
+                    ComponentType.ReadOnly<ContainedObjectsBuffer>(),
+                },
                 None = new[] { ComponentType.ReadOnly<PlayerGhost>() },
             });
             PromiseRingTeleport.Reset();
@@ -201,9 +206,10 @@ namespace PromiseRings
             }
         }
 
-        // Test mode: rings lying in the world. A ring can't be placed, so in the world it only
-        // exists as a dropped item (an entity with the item's ObjectDataCD). Scanning every
-        // object is slow-ish, so only do it twice a second and reuse the result in between.
+        // Test mode: rings lying in the world. A dropped item is an object of type
+        // ObjectID.DroppedItem that holds the actual item in its ContainedObjectsBuffer (that's
+        // what the game's DroppedItem visual reads). Scanning every object is slow-ish, so only
+        // do it twice a second and reuse the result in between.
         readonly List<PromiseRingTeleport.Carrier> droppedRings = new List<PromiseRingTeleport.Carrier>();
         double nextDroppedScan;
 
@@ -215,12 +221,13 @@ namespace PromiseRings
                 nextDroppedScan = now + 0.5;
                 droppedRings.Clear();
                 worldObjectQuery.CompleteDependency();
+                var entities = worldObjectQuery.ToEntityArray(Allocator.Temp);
                 var objects = worldObjectQuery.ToComponentDataArray<ObjectDataCD>(Allocator.Temp);
-                var transforms = worldObjectQuery.ToComponentDataArray<LocalTransform>(Allocator.Temp);
                 for (int i = 0; i < objects.Length; i++)
                 {
-                    if (!ringIds.Contains(objects[i].objectID)) continue;
-                    var p = transforms[i].Position;
+                    if (objects[i].objectID != ObjectID.DroppedItem) continue;
+                    if (!HasRing(EntityManager.GetBuffer<ContainedObjectsBuffer>(entities[i], true))) continue;
+                    var p = EntityManager.GetComponentData<LocalTransform>(entities[i]).Position;
                     droppedRings.Add(new PromiseRingTeleport.Carrier
                     {
                         player = Entity.Null,
@@ -228,8 +235,8 @@ namespace PromiseRings
                         name = "a dropped ring (test)",
                     });
                 }
+                entities.Dispose();
                 objects.Dispose();
-                transforms.Dispose();
             }
             list.AddRange(droppedRings);
         }
