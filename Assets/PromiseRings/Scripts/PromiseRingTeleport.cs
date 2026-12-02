@@ -234,7 +234,7 @@ namespace PromiseRings
                 {
                     player = entity,
                     holder = entity,
-                    name = ghost.onlineName,
+                    name = PlayerName(entity, ghost),
                     key = PromiseRingBond.PlayerKey(ghost.playerGuid),
                     heldSlot = -1,
                 };
@@ -365,6 +365,19 @@ namespace PromiseRings
         }
 
         bool IsRing(ObjectID id) => id != ObjectID.None && ringIds.Contains(id);
+
+        // The character's name (PlayerCustomizationCD). PlayerGhost.onlineName is empty in a
+        // solo world, so it's only the fallback.
+        FixedString32Bytes PlayerName(Entity player, in PlayerGhost ghost)
+        {
+            if (EntityManager.HasComponent<PlayerCustomizationCD>(player))
+            {
+                var name = EntityManager.GetComponentData<PlayerCustomizationCD>(player).customization.name;
+                if (name.Length > 0) return name;
+            }
+            if (ghost.onlineName.Length > 0) return ghost.onlineName;
+            return "Player";
+        }
     }
 
     /// <summary>Player side: receives the host's answer and starts the teleport.</summary>

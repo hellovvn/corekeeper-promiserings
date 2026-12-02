@@ -195,10 +195,13 @@ namespace PromiseRings
             owner = partner = null;
             if (string.IsNullOrEmpty(text)) return false;
             int at = text.IndexOf(NameSeparator, System.StringComparison.Ordinal);
-            if (at <= 0) return false;
+            if (at < 0) return false;
             owner = text.Substring(0, at);
             partner = text.Substring(at + NameSeparator.Length);
-            return partner.Length > 0;
+            // Rings bonded by the first build in a solo world have an empty name.
+            if (owner.Length == 0) owner = "Player";
+            if (partner.Length == 0) partner = "Player";
+            return true;
         }
     }
 }
