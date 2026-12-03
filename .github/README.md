@@ -15,7 +15,7 @@ shapes (heart, star, moon, bow, music note) and twelve gemstone colours.
 
 | Milestone | What | Status |
 |---|---|---|
-| 1 | **Pink** and **Blue Promise Ring** items: icons, name, tooltip, soft coloured light while held | ✅ done |
+| 1 | **Promise Ring** items: icons, name, tooltip, soft coloured light while held | ✅ done |
 | 2 | Crafting recipe per colour: 5 Heart Berry + 1 Ancient Gemstone (made at the Keepsake Bench since milestone 8) | ✅ done |
 | 3 | Hold + right-click to use, per-player 5-minute cooldown | ✅ done |
 | 4 | Host-authoritative teleport to the nearest player carrying a ring | ✅ done |

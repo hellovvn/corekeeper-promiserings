@@ -15,8 +15,9 @@ namespace PromiseRings
     /// assembly and calls these methods. (Same pattern as the SDK's
     /// Examples/ModUtilities/EnableConsole.cs.)
     ///
-    /// Milestone 1: the ring itself is pure data (prefab + DataBlocks), so this
-    /// class only proves our code is loaded. Later milestones hook in here.
+    /// The rings and the Keepsake Bench are data (prefabs + DataBlocks). This class
+    /// lists the ring names and, at startup, registers the ring's equipment slot,
+    /// skins the bench and hands the Sweethearts icon over when it loads.
     /// </summary>
     public class PromiseRingsMod : IMod
     {
