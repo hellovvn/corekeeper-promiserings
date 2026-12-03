@@ -1,17 +1,20 @@
 // PromiseRings setup, phase 2: does the Editor clicking for you.
 //   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer" + CoreLib dependency,
-//                       rename Scripts~ -> Scripts, build the pink + blue ring prefabs,
+//                       rename Scripts~ -> Scripts, build the 60 ring prefabs,
 //                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip),
-//                       and the Keepsake Bench (CoreLib WorkbenchDefinition + sprite skin + text).
+//                       and the Keepsake Bench (one prefab per page from CoreLib's template + sprite skin + text).
 //   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
 // Run headless:
 //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit
 //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.BuildAndInstall -quit
+//   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateAndBuild -quit   (both)
 // Each step skips itself if already done, so re-running is safe.
 // Editor-only and outside Assets/PromiseRings, so it never ships with the mod.
 using System.IO;
+using System.Linq;
 using System.Collections.Generic;
 using CoreLib.Submodule.Entity;
+using CoreLib.Submodule.Entity.Component;
 using CoreLib.Submodule.EquipmentSlot.Component;
 using Pug.Sprite;
 using PugMod;
@@ -25,18 +28,46 @@ namespace PromiseRingsSetup
         const string ModName = "PromiseRings";
         const string ModDir = "Assets/" + ModName;
         const string DataDir = ModDir + "/Data";
-        // The rings. Internal names must match PromiseRingsMod.RingObjectNames and must never
-        // change once people have them in saves. Each has its own icon, prefab and text.
-        // (The internal names say "FriendshipRing" for save compatibility; players see "Promise Ring".)
-        // Rarity sets the name colour in the tooltip: Epic = pink/purple, Rare = blue.
-        // Glow = the game's LightSourceAuthoring "glows when held in hand" light, like glowing
-        // plants; no drawn aura on the icon.
-        static readonly (string name, string title, Rarity rarity, Color glow)[] Items =
+        // The rings: every stone shape in every colour (35 items). Internal names must match
+        // PromiseRingsMod.RingObjectName and the sprite file names from
+        // tools/make_ring_perspective.py --install, and must never change once people have
+        // them in saves (from the Workshop release on). Each has its own icon, prefab and text.
+        static readonly (string id, string title)[] Shapes =
         {
-            // pastel pink / soft teal-blue (fully saturated was far too strong in game)
-            ("FriendshipRingPink", "Pink Promise Ring", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
-            ("FriendshipRingBlue", "Blue Promise Ring", Rarity.Rare, new Color(0.38f, 0.86f, 0.95f)),
+            ("Heart", "Heart"), ("Star", "Star"), ("Moon", "Moon"), ("Bow", "Bow"), ("Note", "Music Note"),
         };
+        // Rarity sets the name colour in the tooltip. Every ring is Epic (pink/purple name):
+        // the game never lets Legendary items be trashed, and the user wants one name colour.
+        // Glow = the game's LightSourceAuthoring "glows when held in hand" light, like glowing
+        // plants, in a soft version of the stone's colour (fully saturated was far too strong
+        // in game). No drawn aura on the icon. The dropped-ring beam is tinted per colour in
+        // Scripts/RingDropEffects.cs.
+        // Named after gemstones; id = the colour part of the item ID, title = how players see it.
+        static readonly (string id, string title, Rarity rarity, Color glow)[] Colours =
+        {
+            ("RoseQuartz", "Rose Quartz", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
+            ("Sapphire", "Sapphire", Rarity.Epic, new Color(0.45f, 0.62f, 1f)),
+            ("Emerald", "Emerald", Rarity.Epic, new Color(0.45f, 0.95f, 0.65f)),
+            ("Citrine", "Citrine", Rarity.Epic, new Color(1f, 0.86f, 0.45f)),
+            ("Amethyst", "Amethyst", Rarity.Epic, new Color(0.75f, 0.55f, 1f)),
+            ("Turquoise", "Turquoise", Rarity.Epic, new Color(0.45f, 1f, 0.95f)),
+            ("Ruby", "Ruby", Rarity.Epic, new Color(1f, 0.45f, 0.55f)),
+            ("Tanzanite", "Tanzanite", Rarity.Epic, new Color(0.72f, 0.7f, 1f)),
+            ("Onyx", "Onyx", Rarity.Epic, new Color(0.7f, 0.68f, 0.82f)),
+            ("Pearl", "Pearl", Rarity.Epic, new Color(1f, 0.97f, 0.96f)),
+            ("Diamond", "Diamond", Rarity.Epic, new Color(0.78f, 0.92f, 1f)),
+            ("FireOpal", "Fire Opal", Rarity.Epic, new Color(1f, 0.7f, 0.4f)),
+        };
+
+        static string ItemName(string shape, string colour) => $"PromiseRing{shape}{colour}";
+
+        static System.Collections.Generic.IEnumerable<(string name, string title, Rarity rarity, Color glow)> Items()
+        {
+            foreach (var (shape, shapeTitle) in Shapes)
+                foreach (var (colour, colourTitle, rarity, glow) in Colours)
+                    yield return (ItemName(shape, colour), $"{colourTitle} {shapeTitle} Promise Ring", rarity, glow);
+        }
+
         // How the game uses this (read from LightSourceConverter / ConditionsEffectsHandler):
         // handGlow becomes ActAsLightSourceWhenHeldInHandCD with range = round(intensity), and
         // range is the light's radius in tiles. It's merged with the player's other glow
@@ -56,8 +87,19 @@ namespace PromiseRingsSetup
         const string RingObjectType = "PromiseRings:PromiseRing";
         // Mod name of CoreLib, as listed in its own metadata. The game loads it before us.
         const string CoreLibModName = "CoreLib";
-        // The original single ring (before the pink/blue split); removed if still present.
-        const string LegacyItem = "FriendshipRing";
+        // Old items, removed if still present: the original single ring, the pink and blue rings
+        // from before milestone 9, and the plain-colour rings (Pink, Blue, ...) that the gemstone
+        // colours replaced before release.
+        static readonly string[] LegacyItems = OldItems();
+
+        static string[] OldItems()
+        {
+            var old = new List<string> { "FriendshipRing", "FriendshipRingPink", "FriendshipRingBlue" };
+            foreach (var (shape, _) in Shapes)
+                foreach (var colour in new[] { "Pink", "Blue", "Green", "Yellow", "Purple", "Teal", "Red" })
+                    old.Add(ItemName(shape, colour));
+            return old.ToArray();
+        }
 
         static string PrefabPath(string item) => $"{ModDir}/Prefabs/{item}.prefab";
         static string SpritePath(string item) => $"{ModDir}/Art/{item}.png";
@@ -88,7 +130,10 @@ namespace PromiseRingsSetup
         const long CoreLibWorkbenchSpriteLow = 2464823251674967291;
         const long CoreLibWorkbenchSpriteHigh = 1246935150965431416;
         const string BenchSkinName = "KeepsakeBenchSkin";
+        // Where the benches used to be defined (CoreLib WorkbenchDefinition), removed on setup.
         const string BenchDefinitionPath = ModDir + "/Workbenches/KeepsakeBench.asset";
+        // CoreLib's 1-tile workbench template (same one its EntityModule uses).
+        const string BenchTemplatePath = "Packages/ck.modding.corelib/CoreLib/Entity/Entity/TemplateWorkbenchEntity.prefab";
 
         // The game's 13 LanguageDataBlock addresses (low, high), copied from the SDK's
         // official Examples (Workbench/Data/TextDataBlock/Items/MyNewSword1.asset).
@@ -116,8 +161,8 @@ namespace PromiseRingsSetup
             CreateMod();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             UseModDataContext();
-            RemoveLegacyItem();
-            foreach (var (item, title, rarity, glow) in Items)
+            RemoveLegacyItems();
+            foreach (var (item, title, rarity, glow) in Items())
             {
                 var prefab = CreatePrefab(item);
                 SetRarity(prefab, rarity);
@@ -225,7 +270,8 @@ namespace PromiseRingsSetup
             Log($"{prefab.name} rarity -> {rarity}");
         }
 
-        // icon = inventory/hotbar (with the soft aura); smallIcon = held in hand / dropped (plain).
+        // icon = inventory/hotbar; smallIcon = held in hand / dropped (kept as a separate file
+        // so the two can differ again, e.g. an aura on the inventory icon only).
         static void SetIcons(GameObject prefab, string item)
         {
             var icon = AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath(item));
@@ -237,7 +283,7 @@ namespace PromiseRingsSetup
             inv.smallIcon = held;
             EditorUtility.SetDirty(inv);
             PrefabUtility.SavePrefabAsset(prefab);
-            Log($"{item}: icon = aura, smallIcon = plain");
+            Log($"{item}: icon + smallIcon set");
         }
 
         static void SetHeldGlow(GameObject prefab, Color color)
@@ -350,8 +396,8 @@ namespace PromiseRingsSetup
         }
 
         // ---- Keepsake Bench (milestone 8) -----------------------------------------------
-        // CoreLib's EntityModule builds the bench at load from a WorkbenchDefinition asset in our
-        // mod (its template workbench prefab + our icon, recipe, crafting list and sprite skin).
+        // One prefab per page, made from CoreLib's workbench template (see CreateBenchPrefabs),
+        // plus our sprite skin for the placed bench and the text.
 
         static void CreateKeepsakeBench()
         {
@@ -361,9 +407,10 @@ namespace PromiseRingsSetup
             var up = ImportArt($"{ModDir}/Art/KeepsakeBench_up.png", false);
             var side = ImportArt($"{ModDir}/Art/KeepsakeBench_side.png", false);
             var side2 = ImportArt($"{ModDir}/Art/KeepsakeBench_side2.png", false);
-            var skin = CreateBenchSkin((Texture2D)down, (Texture2D)up, (Texture2D)side, (Texture2D)side2);
-            CreateWorkbenchDefinition((Sprite)icon, skin);
-            CreateText("Items", BenchId, BenchTitle, BenchDescription);
+            // Hooked up to the bench when the game loads (PromiseRingsMod.SkinKeepsakeBenches).
+            CreateBenchSkin((Texture2D)down, (Texture2D)up, (Texture2D)side, (Texture2D)side2);
+            RemoveWorkbenchDefinitions();
+            CreateBenchPrefabs((Sprite)icon);
         }
 
         // Same import settings as the game's pixel art: 16 px per tile, no smoothing, no compression.
@@ -417,68 +464,227 @@ namespace PromiseRingsSetup
             data.FindPropertyRelative("inheritPivot").boolValue = false;
         }
 
-        static void CreateWorkbenchDefinition(Sprite icon, SpriteAssetSkin skin)
+        // A crafting window holds 6 recipes and the game shows at most 3 windows (18 recipes);
+        // more makes it log an error with a stack trace on every open (laggy) and hide the rest.
+        // So the rings are split into one page per shape (7 colours = 2 windows), the way CoreLib
+        // chains its own root workbench: page 1 (Hearts) is the bench you build and place; the
+        // other pages are extra workbench items nobody can craft, listed in page 1's
+        // includeCraftedObjectsFromBuildings, which the crafting window switches to with its arrows.
+        //
+        // Each page is a normal item prefab + EntityAuthoringDataBlock, like the rings, made from
+        // CoreLib's workbench template exactly the way CoreLib's EntityModule.AddWorkbenchDefinition
+        // does it at load. (CoreLib 5.0.1 builds WorkbenchDefinition benches but never registers
+        // them with the game unless some mod binds an item to its root workbench, so they got no
+        // ObjectID: they couldn't be crafted or spawned.) CoreLib still finds these prefabs by
+        // their SupportsCoreLib component, for the page titles. The sprite skin
+        // (ModReskinCondition) is added when the game loads, in PromiseRingsMod.SkinKeepsakeBenches,
+        // because that component empties its own list in the Editor.
+        static void CreateBenchPrefabs(Sprite icon)
         {
-            var dir = Path.GetDirectoryName(BenchDefinitionPath).Replace('\\', '/');
-            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(ModDir, Path.GetFileName(dir));
-            var def = AssetDatabase.LoadAssetAtPath<WorkbenchDefinition>(BenchDefinitionPath);
-            if (def == null)
-            {
-                def = ScriptableObject.CreateInstance<WorkbenchDefinition>();
-                AssetDatabase.CreateAsset(def, BenchDefinitionPath);
-            }
-            def.workbenchType = WorkbenchType.Simple;
-            def.itemID = BenchId;
-            def.rarity = Rarity.Common;               // white name
-            def.bigIcon = icon;
-            def.smallIcon = icon;
-            def.bindToRootWorkbench = false;
-            def.recipe = new List<InventoryItemAuthoring.CraftingObject>();
-            foreach (var (objectName, amount) in BenchRecipe)
-                def.recipe.Add(new InventoryItemAuthoring.CraftingObject { objectName = objectName, amount = amount });
-            def.canCraft = new List<InventoryItemAuthoring.CraftingObject>();
-            foreach (var (item, _, _, _) in Items)
-                def.canCraft.Add(new InventoryItemAuthoring.CraftingObject { objectName = item, amount = 1 });
-            def.relatedWorkbenches = new List<string>();
-            def.refreshRelatedWorkbenchTitles = false;
-            using (var so = new SerializedObject(def))
-            {
-                ScriptableDataEditorUtility.SetDataBlock(so.FindProperty("assetRef"), skin);
-                // Crafting window title = the bench's own name.
-                var titles = so.FindProperty("titles");
-                titles.arraySize = 1;
-                titles.GetArrayElementAtIndex(0).FindPropertyRelative("mTerm").stringValue = "Items/" + BenchId;
-                so.ApplyModifiedPropertiesWithoutUndo();
-            }
-            EditorUtility.SetDirty(def);
-            Log($"Wrote WorkbenchDefinition {BenchDefinitionPath} ({BenchId})");
+            var template = ImportBenchTemplate();
+            try { BuildBenchPages(template, icon); }
+            finally { AssetDatabase.DeleteAsset(BenchTemplateCopyPath); }
         }
 
-        // ---- Remove the original single "FriendshipRing" (replaced by pink + blue) -------
-
-        static void RemoveLegacyItem()
+        // CoreLib's template refers to the game's components by the DLL GUIDs of CoreLib's own
+        // Unity project; ours were imported with different ones, so in our Editor they'd all be
+        // missing scripts. A DLL component's fileID is a hash of its class name and is the same
+        // everywhere, so swapping the GUIDs is enough. (Checked: all 13 fileIDs in the template
+        // match these DLLs' classes.)
+        static readonly (string theirs, string dll)[] TemplateDllGuids =
         {
-            var paths = new[]
+            ("3392f4c23e1d8662d749dabb2361ee02", "Pug.ECS.Authoring.dll"),    // InventoryItemAuthoring, MineableAuthoring, ...
+            ("f8b40f5d7f8d7c18ee25ec4e04143ad5", "Animation.Authoring.dll"),  // AnimationAuthoring
+            ("eafa8b18b36bc2c13769445b0c6b65b1", "Interaction.Authoring.dll"), // Interaction.LocalInteractableAuthoring
+        };
+        const string BenchTemplateCopyPath = "Assets/PromiseRingsSetup/TemplateWorkbenchEntity.prefab";
+
+        static GameObject ImportBenchTemplate()
+        {
+            var source = FileUtil.GetPhysicalPath(BenchTemplatePath);
+            if (!File.Exists(source)) Fail($"Missing CoreLib's workbench template at {BenchTemplatePath}");
+            var yaml = File.ReadAllText(source);
+            foreach (var (theirs, dll) in TemplateDllGuids)
             {
-                PrefabPath(LegacyItem),
-                SpritePath(LegacyItem),
-                $"{DataDir}/EntityAuthoringDataBlock/{LegacyItem}.asset",
-                $"{DataDir}/TextDataBlock/Items/{LegacyItem}.asset",
-            };
-            foreach (var p in paths)
+                var ours = AssetDatabase.AssetPathToGUID("Assets/Plugins/CoreKeeper/" + dll);
+                if (string.IsNullOrEmpty(ours)) Fail($"Game DLL {dll} not imported");
+                yaml = yaml.Replace("guid: " + theirs, "guid: " + ours);
+            }
+            File.WriteAllText(BenchTemplateCopyPath, yaml);
+            AssetDatabase.ImportAsset(BenchTemplateCopyPath, ImportAssetOptions.ForceSynchronousImport);
+            var template = AssetDatabase.LoadAssetAtPath<GameObject>(BenchTemplateCopyPath);
+            if (template == null) Fail("Could not import the workbench template copy");
+            foreach (var c in template.GetComponents<Component>())
+                if (c == null) Fail("The workbench template still has a missing script");
+            if (template.GetComponent<InventoryItemAuthoring>() == null) Fail("Template has no InventoryItemAuthoring");
+            return template;
+        }
+
+        static void BuildBenchPages(GameObject template, Sprite icon)
+        {
+            int pages = Shapes.Length;
+            var extraPages = new List<string>();
+            for (int page = 1; page < pages; page++) extraPages.Add(BenchPageId(page));
+
+            for (int page = 0; page < pages; page++)
             {
-                if (AssetDatabase.LoadMainAssetAtPath(p) != null && AssetDatabase.DeleteAsset(p))
-                    Log($"Removed old {p}");
+                var (shape, shapeTitle) = Shapes[page];
+                var id = BenchPageId(page);
+                var go = (GameObject)Object.Instantiate(template);
+                go.name = id;
+                GameObject prefab;
+                try
+                {
+                    // TemplateObject -> ObjectAuthoring (placeable building, CoreLib's workbench graphic)
+                    var templateObject = go.GetComponent<TemplateObject>();
+                    var obj = templateObject.Convert();
+                    Object.DestroyImmediate(templateObject);
+                    obj.objectName = id;
+                    obj.rarity = Rarity.Common; // white name
+
+                    var inv = go.GetComponent<InventoryItemAuthoring>();
+                    inv.icon = icon;
+                    inv.smallIcon = icon;
+                    inv.requiredObjectsToCraft = new List<InventoryItemAuthoring.CraftingObject>();
+                    if (page == 0)
+                        foreach (var (objectName, amount) in BenchRecipe)
+                            inv.requiredObjectsToCraft.Add(new InventoryItemAuthoring.CraftingObject { objectName = objectName, amount = amount });
+
+                    var loc = go.AddComponent<LocalizationAuthoring>();
+                    loc.termKey = id;
+
+                    // Every networked prefab needs its own ghost ID. Derived from the item name so it
+                    // stays the same each time the setup runs.
+                    SetGhostPrefabId(go, StableGuid(id));
+
+                    var crafting = go.AddComponent<ModCraftingAuthoring>();
+                    crafting.craftingType = CraftingType.Simple;
+                    crafting.canCraftObjects = new List<InventoryItemAuthoring.CraftingObject>();
+                    foreach (var (colour, _, _, _) in Colours)
+                        crafting.canCraftObjects.Add(new InventoryItemAuthoring.CraftingObject { objectName = ItemName(shape, colour), amount = 1 });
+                    crafting.includeCraftedObjectsFromBuildings = page == 0 ? new List<string>(extraPages) : new List<string>();
+
+                    // Each page shows its own window title ("Heart Rings").
+                    go.AddComponent<ModRefreshCraftingBuildingTitles>().refreshBuildingTitles = true;
+                    var titleKey = BenchTitleKey(id);
+                    var ui = go.AddComponent<ModCraftingUISetting>();
+                    int windows = (crafting.canCraftObjects.Count + 5) / 6;
+                    using (var so = new SerializedObject(ui))
+                    {
+                        var titles = so.FindProperty("titles");
+                        titles.arraySize = windows;
+                        for (int w = 0; w < windows; w++)
+                            titles.GetArrayElementAtIndex(w).FindPropertyRelative("mTerm").stringValue = "Items/" + titleKey;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                    }
+
+                    go.AddComponent<SupportsCoreLib>().bindToRootWorkbench = false;
+
+                    prefab = PrefabUtility.SaveAsPrefabAsset(go, PrefabPath(id), out bool ok);
+                    if (!ok || prefab == null) Fail($"SaveAsPrefabAsset failed for {id}");
+                }
+                finally { Object.DestroyImmediate(go); }
+
+                CreateAuthoringDataBlock(prefab, id);
+                CreateText("Items", id, BenchTitle, BenchDescription);
+                CreateText("Items", BenchTitleKey(id), $"{shapeTitle} Rings", BenchDescription);
+                Log($"Wrote bench page {PrefabPath(id)} ({shape} rings)");
+            }
+        }
+
+        static string BenchTitleKey(string id) => id + "Title";
+
+        static void SetGhostPrefabId(GameObject go, string prefabId)
+        {
+            foreach (var component in go.GetComponents<MonoBehaviour>())
+            {
+                if (component == null) continue;
+                using (var so = new SerializedObject(component))
+                {
+                    var prop = so.FindProperty("prefabId");
+                    if (prop == null || prop.propertyType != SerializedPropertyType.String) continue;
+                    prop.stringValue = prefabId;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    return;
+                }
+            }
+            Fail($"{go.name} has no GhostAuthoringComponent");
+        }
+
+        static string StableGuid(string name)
+        {
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+                return new System.Guid(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes("PromiseRings:" + name))).ToString("N");
+        }
+
+        // The benches used to be CoreLib WorkbenchDefinition assets; CoreLib would build a second,
+        // broken copy of each if they were left in the mod.
+        static void RemoveWorkbenchDefinitions()
+        {
+            for (int page = 0; page < Shapes.Length; page++)
+            {
+                var path = BenchPagePath(page);
+                if (AssetDatabase.LoadMainAssetAtPath(path) != null && AssetDatabase.DeleteAsset(path))
+                    Log($"Removed old {path}");
+            }
+            var dir = Path.GetDirectoryName(BenchDefinitionPath).Replace('\\', '/');
+            if (AssetDatabase.IsValidFolder(dir) && AssetDatabase.FindAssets("", new[] { dir }).Length == 0)
+                AssetDatabase.DeleteAsset(dir);
+        }
+
+        // Page 0 is the bench itself; later pages get a number. These IDs must never change once
+        // people have the bench in saves.
+        static string BenchPageId(int page) => page == 0 ? BenchId : BenchId + (page + 1);
+        static string BenchPagePath(int page) =>
+            page == 0 ? BenchDefinitionPath : BenchDefinitionPath.Replace(".asset", $"{page + 1}.asset");
+
+        // ---- Remove old items that were replaced or renamed --------------------------------
+
+        static void RemoveLegacyItems()
+        {
+            foreach (var item in LegacyItems)
+            {
+                var paths = new[]
+                {
+                    PrefabPath(item),
+                    SpritePath(item),
+                    $"{ModDir}/Art/{item}Held.png",
+                    $"{DataDir}/EntityAuthoringDataBlock/{item}.asset",
+                    $"{DataDir}/TextDataBlock/Items/{item}.asset",
+                };
+                foreach (var p in paths)
+                {
+                    if (AssetDatabase.LoadMainAssetAtPath(p) != null && AssetDatabase.DeleteAsset(p))
+                        Log($"Removed old {p}");
+                }
             }
             ScriptableDataEditorUtility.InvalidateDataBlockCache();
         }
 
         // ---- Build and Install ------------------------------------------------------------
 
+        // Both steps in one Unity session, so the build still has the RPC code Unity generated
+        // when it compiled the scripts at startup (see the check in BuildAndInstall).
+        public static void CreateAndBuild()
+        {
+            CreateModAndItem();
+            BuildAndInstall();
+        }
+
         public static void BuildAndInstall()
         {
             var settings = AssetDatabase.LoadAssetAtPath<ModBuilderSettings>($"{ModDir}/{ModName}.asset");
             if (settings == null) Fail("Mod not created yet, run CreateModAndItem first");
+
+            // The networking code Unity generates for our RPCs (messages, teleport, effects) only
+            // exists in Temp/ while this Editor session has compiled the mod's scripts, and Temp/
+            // is wiped when Unity quits. The SDK's builder copies it from there and silently skips
+            // it if it's missing, which ships a mod whose messages and teleports never arrive.
+            // So: keep a copy (Library/PromiseRingsGeneratedCode) labelled with a fingerprint of the
+            // mod's scripts, put it back when this session didn't compile them, and refuse to build
+            // when neither is there or the scripts changed since the copy was made.
+            int generated = EnsureGeneratedCode();
+            Log($"{generated} generated code file(s) found");
 
             var gamePath = System.Environment.GetEnvironmentVariable("CK_GAME_PATH");
             if (string.IsNullOrEmpty(gamePath)) gamePath = Import.DefaultGamePath;
@@ -489,6 +695,75 @@ namespace PromiseRingsSetup
             ModBuilder.BuildMod(settings, modsDir, ok => result = ok);
             if (!result) Fail("BuildMod failed (see errors above)");
             Log($"Installed to {Path.Combine(modsDir, ModName)}");
+        }
+
+        static readonly string[] GeneratedDirs = { "GeneratedCode", "NetCodeGenerated" };
+        static string ProjectPath(params string[] parts) =>
+            Path.GetFullPath(Path.Combine(new[] { Application.dataPath, ".." }.Concat(parts).ToArray()));
+        static string GeneratedCacheDir => ProjectPath("Library", "PromiseRingsGeneratedCode");
+
+        static int EnsureGeneratedCode()
+        {
+            string fingerprint = ScriptsFingerprint();
+            var fingerprintFile = Path.Combine(GeneratedCacheDir, "scripts.sha256");
+            int CountIn(string root) => GeneratedDirs.Sum(d =>
+            {
+                var path = Path.Combine(root, d, ModName);
+                return Directory.Exists(path) ? Directory.GetFiles(path, "*", SearchOption.AllDirectories).Length : 0;
+            });
+
+            int inTemp = CountIn(ProjectPath("Temp"));
+            if (inTemp > 0)
+            {
+                // Fresh from this session's compile: keep a copy for later runs.
+                if (Directory.Exists(GeneratedCacheDir)) Directory.Delete(GeneratedCacheDir, true);
+                foreach (var d in GeneratedDirs) CopyDir(ProjectPath("Temp", d, ModName), Path.Combine(GeneratedCacheDir, d, ModName));
+                Directory.CreateDirectory(GeneratedCacheDir);
+                File.WriteAllText(fingerprintFile, fingerprint);
+                return inTemp;
+            }
+
+            if (File.Exists(fingerprintFile) && File.ReadAllText(fingerprintFile) == fingerprint && CountIn(GeneratedCacheDir) > 0)
+            {
+                foreach (var d in GeneratedDirs) CopyDir(Path.Combine(GeneratedCacheDir, d, ModName), ProjectPath("Temp", d, ModName));
+                Log("Mod scripts unchanged since the last compile: reusing its generated RPC code");
+                return CountIn(ProjectPath("Temp"));
+            }
+
+            Fail("No generated RPC code in Temp/GeneratedCode/" + ModName + ", and no saved copy for these exact mod scripts. " +
+                 "Make Unity recompile them (change a mod script, or delete Library/Bee) and build in that session.");
+            return 0;
+        }
+
+        // SHA-256 over the mod's scripts and the package list, which is all the generated code depends on.
+        static string ScriptsFingerprint()
+        {
+            var files = Directory.GetFiles($"{ModDir}/Scripts", "*.cs", SearchOption.AllDirectories)
+                .Concat(new[] { $"{ModDir}/{ModName}.asmdef", "Packages/manifest.json" })
+                .Select(f => f.Replace('\\', '/')).OrderBy(f => f, System.StringComparer.Ordinal);
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            using (var data = new MemoryStream())
+            {
+                foreach (var f in files)
+                {
+                    var name = System.Text.Encoding.UTF8.GetBytes(f + "\n");
+                    data.Write(name, 0, name.Length);
+                    var bytes = File.ReadAllBytes(f);
+                    data.Write(bytes, 0, bytes.Length);
+                }
+                return System.BitConverter.ToString(sha.ComputeHash(data.ToArray())).Replace("-", "");
+            }
+        }
+
+        static void CopyDir(string from, string to)
+        {
+            if (!Directory.Exists(from)) return;
+            foreach (var file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            {
+                var target = Path.Combine(to, file.Substring(from.Length).TrimStart('\\', '/'));
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(file, target, true);
+            }
         }
 
         static void Log(string msg) => Debug.Log($"[PromiseRingsSetup] {msg}");

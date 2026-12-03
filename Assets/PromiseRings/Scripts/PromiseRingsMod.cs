@@ -1,7 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using CoreLib;
 using CoreLib.Submodule.Entity;
+using CoreLib.Submodule.Entity.Component;
 using CoreLib.Submodule.EquipmentSlot;
+using Pug.Sprite;
 using PugMod;
 using UnityEngine;
 
@@ -17,17 +20,47 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingsMod : IMod
     {
-        public const string Version = "0.8.0";
+        public const string Version = "0.9.0";
 
-        // Must match the "Object Name" on each ring prefab's Object Authoring.
-        // Any of these counts as "a Promise Ring" (pink and blue pair with each other).
-        // (Internal IDs keep their original "FriendshipRing" names so existing rings stay valid.)
-        public static readonly string[] RingObjectNames = { "FriendshipRingPink", "FriendshipRingBlue" };
+        // Every stone shape comes in every colour (60 rings). Must match the setup script
+        // (PromiseRingsSetup.Setup.ItemName) and the sprite names from
+        // tools/make_ring_perspective.py --install.
+        public static readonly string[] RingShapes = { "Heart", "Star", "Moon", "Bow", "Note" };
+        // How each shape is written in the ring's name ("Rose Quartz Music Note Promise Ring").
+        static readonly string[] RingShapeTitles = { "Heart", "Star", "Moon", "Bow", "Music Note" };
+        // Colours are named after gemstones. RingColours is the part of the item ID,
+        // RingColourTitles how players see it (same order).
+        public static readonly string[] RingColours =
+            { "RoseQuartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Diamond", "FireOpal" };
+        static readonly string[] RingColourTitles =
+            { "Rose Quartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Diamond", "Fire Opal" };
+
+        // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarCitrine.
+        // Must never change once the mod is released: saves reference these names.
+        public static string RingObjectName(string shape, string colour) =>
+            "PromiseRing" + shape + colour;
+
+        // Any of these counts as "a Promise Ring"; any ring pairs with any other.
+        public static readonly string[] RingObjectNames = AllRings(false);
 
         // Display names, in the same order (a bonded ring is shown as "<owner>'s <name>").
-        public static readonly string[] RingDisplayNames = { "Pink Promise Ring", "Blue Promise Ring" };
+        // Must match the item titles in the setup script: "<Colour> <Shape> Promise Ring".
+        public static readonly string[] RingDisplayNames = AllRings(true);
 
-        // Milestone 8: internal name of the Keepsake Bench (the WorkbenchDefinition's itemID).
+        static string[] AllRings(bool displayNames)
+        {
+            var names = new string[RingShapes.Length * RingColours.Length];
+            int i = 0;
+            for (int s = 0; s < RingShapes.Length; s++)
+                for (int c = 0; c < RingColours.Length; c++)
+                    names[i++] = displayNames
+                        ? RingColourTitles[c] + " " + RingShapeTitles[s] + " Promise Ring"
+                        : RingObjectName(RingShapes[s], RingColours[c]);
+            return names;
+        }
+
+        // Milestone 8: internal name of the Keepsake Bench (its prefab's Object Name; the other
+        // pages are this + 2..5).
         // Must never change once people have the bench in saves.
         public const string KeepsakeBenchId = "PromiseRingsKeepsakeBench";
 
@@ -57,26 +90,56 @@ namespace PromiseRings
                 PromiseRingSlot.ObjectTypeId, EquipmentSlotModule.EMPTY_PREFAB, new PromiseRingLogic());
             Debug.Log("[PromiseRings] Registered ring equipment slot");
             if (PromiseRingTeleport.TestMode)
-                Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners");
+                Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners, the rings and the Keepsake Bench are free to craft");
 
-            // Milestone 8: the Keepsake Bench. CoreLib's entity module builds a workbench from
-            // every WorkbenchDefinition asset in the mods that depend on it (ours is
-            // Workbenches/KeepsakeBench.asset), using the recipe that's in it at that moment.
-            if (PromiseRingTeleport.TestMode) MakeKeepsakeBenchFree();
+            // Milestone 8: the Keepsake Bench. Its pages are normal item prefabs in our mod (made
+            // by the setup script from CoreLib's workbench template). CoreLib's entity module runs
+            // them: it finds them by their SupportsCoreLib component and gives each page its window
+            // titles and the placed bench its sprites.
             CoreLibMod.LoadSubmodule(typeof(EntityModule));
-            Debug.Log("[PromiseRings] Loaded CoreLib entity module (Keepsake Bench)");
+            SkinKeepsakeBenches();
         }
 
-        // Test mode: crafting the Keepsake Bench costs nothing (empty ingredient list).
-        static void MakeKeepsakeBenchFree()
+        // Name of the bench's SpriteAssetSkin (setup script: BenchSkinName).
+        const string KeepsakeBenchSkin = "KeepsakeBenchSkin";
+
+        // Gives the placed bench our sprites instead of CoreLib's plain workbench: CoreLib applies
+        // a ModReskinCondition when a bench is placed (ModWorkbenchBuilding.OnSpawn). It's added
+        // here rather than in the setup script because that component empties its own list in the
+        // Editor (its OnValidate expects a graphicalPrefab; ours uses CoreLib's graphicalRef).
+        static void SkinKeepsakeBenches()
         {
+            int skinned = 0;
             foreach (var mod in API.ModLoader.LoadedMods)
-            foreach (var bench in mod.Assets.OfType<WorkbenchDefinition>())
             {
-                if (bench.itemID != KeepsakeBenchId) continue;
-                bench.recipe.Clear();
-                Debug.LogWarning("[PromiseRings] TEST MODE: the Keepsake Bench is free to craft");
+                var skin = mod.Assets.OfType<SpriteAssetSkin>().FirstOrDefault(s => s != null && s.name == KeepsakeBenchSkin);
+                if (skin == null) continue;
+                foreach (var go in mod.Assets.OfType<GameObject>())
+                {
+                    var authoring = go != null ? go.GetComponent<ObjectAuthoring>() : null;
+                    if (authoring == null || authoring.objectName == null || !authoring.objectName.StartsWith(KeepsakeBenchId)) continue;
+                    var reskin = go.GetComponent<ModReskinCondition>();
+                    if (reskin == null) reskin = go.AddComponent<ModReskinCondition>();
+                    reskin.season = Season.None;
+                    var skinRef = new DataBlockRef<SpriteAssetSkin>(skin.address);
+                    // One entry per sprite the workbench graphic reskins (as CoreLib does).
+                    reskin.reskin = new List<SpriteSkinFromEntityAndSeason.SkinAndGradientMap>
+                    {
+                        new SpriteSkinFromEntityAndSeason.SkinAndGradientMap { skinRef = skinRef },
+                        new SpriteSkinFromEntityAndSeason.SkinAndGradientMap { skinRef = skinRef },
+                    };
+                    skinned++;
+                }
             }
+            if (skinned == 0) Debug.LogWarning("[PromiseRings] Keepsake Bench skin not found, the bench will look like CoreLib's workbench");
+            else Debug.Log($"[PromiseRings] Keepsake Bench skin set on {skinned} page(s)");
+        }
+
+        // Diagnostic: once the world runs, does the game know the bench?
+        public static void LogKeepsakeBenchState()
+        {
+            Debug.Log($"[PromiseRings] Check: {RingObjectNames[0]} has ObjectID {API.Authoring.GetObjectID(RingObjectNames[0])}, " +
+                      $"{KeepsakeBenchId} has ObjectID {API.Authoring.GetObjectID(KeepsakeBenchId)}");
         }
 
         // Runs once all mods are loaded.

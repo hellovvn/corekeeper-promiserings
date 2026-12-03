@@ -6,8 +6,8 @@ namespace PromiseRings
     /// <summary>
     /// Milestone 8: the Basic Workbench can craft the Keepsake Bench.
     ///
-    /// The Keepsake Bench itself (and its list: the two rings) is built by CoreLib from our
-    /// WorkbenchDefinition asset, see <see cref="PromiseRingsMod.EarlyInit"/>. The rings are no
+    /// The Keepsake Bench itself (and its list: every ring, one page per shape) is an item prefab
+    /// in our mod, made by the setup script from CoreLib's workbench template. The rings are no
     /// longer added to the Jewelry Workbenches, so the Keepsake Bench is the only place to make them.
     ///
     /// A workbench's recipe list is its <see cref="CraftingAuthoring.canCraftObjects"/> list.

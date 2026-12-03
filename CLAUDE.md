@@ -44,19 +44,26 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
 - Item definitions (names, rarity, light colour, tooltip) live in
   `Assets/PromiseRingsSetup/Editor/Build/PromiseRingsSetupBuild.cs`. Change them there and
   re-run `CreateModAndItem` rather than hand-editing prefabs or DataBlock YAML.
-- Icons come from `python tools/make_ring_options.py --install` (design 21).
+- Icons come from `python tools/make_ring_perspective.py --install` (silver J2 band, 5 shapes x
+  12 gemstone colours). It also writes Unity `.meta` files for new sprites.
+- `BuildAndInstall` must run in a Unity session that compiles the mod's scripts: the RPC code
+  Unity generates lives in `Temp/` only until Unity quits, and without it messages and teleports
+  silently stop working. So don't run it right after another headless run with no script
+  change in between; it now fails with "No generated RPC code" instead of shipping a broken mod.
+  After data changes use `PromiseRingsSetup.Setup.CreateAndBuild`, which runs both steps in one session.
 - Success = `Successfully built mod at ...` and no `error CS` in the log. Harmony/MonoMod
   "Failed to resolve" lines come from the SDK and are noise.
 - Core Keeper only loads mods at startup. After installing, the game must be restarted.
   Testing in-game is done by the user. In the game console:
-  `spawnByName FriendshipRingPink 1`. Mod log lines are tagged `[PromiseRings]` in
+  `spawnByName PromiseRingHeartRoseQuartz 1`. Mod log lines are tagged `[PromiseRings]` in
   `%USERPROFILE%\AppData\LocalLow\Pugstorm\Core Keeper\Player.log`.
 
 ## Test mode stays on until release
 
 `PromiseRingTeleport.TestMode` (`Assets/PromiseRings/Scripts/PromiseRingTeleport.cs`) is
 **on (`true`) for all development**, so the user can test alone: a dropped ring counts as a
-teleport partner and the cooldown is 10 seconds instead of 5 minutes.
+teleport partner, the cooldown is 10 seconds instead of 5 minutes, and the rings are free to
+craft (`TestModeFreeCrafting.cs`).
 
 - At the start of **every new conversation**, check that it is still `true`; if a branch
   has it `false`, turn it back on. Don't turn it off at the end of a milestone.
@@ -72,8 +79,14 @@ teleport partner and the cooldown is 10 seconds instead of 5 minutes.
   tutorials; they don't apply to the current game.
 - The mod ships **C# source that the game compiles at load**. Never use editor-only
   `#if` defines (e.g. `USE_PUG_OTHER`) in `Assets/PromiseRings/Scripts`.
-- Item IDs `FriendshipRingPink` / `FriendshipRingBlue` (objectName, termKey, file names)
-  **must never change**; saves reference them. The display name is "Pink/Blue Promise Ring".
+- Item IDs are `PromiseRing<Shape><Colour>` (objectName, termKey, file names), e.g.
+  `PromiseRingHeartRoseQuartz`; players see "<Colour> <Shape> Promise Ring" ("Rose Quartz Heart
+  Promise Ring"). Colours are gemstone names. They **must never
+  change** once the mod is on the Workshop, because saves reference them. (Before release the
+  old `FriendshipRingPink` / `FriendshipRingBlue` were renamed to `PromiseRingHeartPink` /
+  `PromiseRingHeartBlue`, and later the plain colours (Pink, Blue, ...) became gemstones; the setup
+  script deletes the old assets.) New files, labels and
+  previews say "Promise Ring", not "Friendship Ring".
 - Keep `Assets/PromiseRingsSetup` editor-only and outside the mod folder; it must never ship.
 
 ## Verified engine facts (don't re-derive)
@@ -82,7 +95,9 @@ teleport partner and the cooldown is 10 seconds instead of 5 minutes.
   `EntityAuthoringDataBlock` + `TextDataBlock` under header `Items`, named after the termKey.
 - `InventoryItemAuthoring.icon` = inventory/hotbar sprite; `smallIcon` = held/dropped sprite.
   Held items are drawn without partial alpha, so drawn auras only go on `icon`.
-- Name colour comes from rarity: Epic = pink/purple, Rare = blue.
+- Name colour comes from rarity: Epic = pink/purple, Rare = blue. Legendary items can never be
+  trashed (UI `InventorySlotUI.TryingToPlaceItemShouldShowError` and host `InventoryUtility.CanIncinerate`),
+  so every ring is Epic. A dropped item's beam + chime is `DroppedItem.LegendaryEffects` / `IsLegendary`.
 - `LightSourceAuthoring.glowsWhenHeldInHand` becomes `ActAsLightSourceWhenHeldInHandCD` with
   `range = round(intensity)`, a radius in **tiles**. It's merged with the player's other glow
   sources, weighted by range². Other accessories can override it, which is accepted.
@@ -101,6 +116,11 @@ teleport partner and the cooldown is 10 seconds instead of 5 minutes.
 - The game's mod loader only rewrites `SystemAPI` calls inside a system's `OnUpdate`; anywhere else
   they throw `No suitable code replacement generated` at runtime. Use `EntityQuery`/`EntityManager` in helpers.
   The host doesn't validate `UIInputAction.Teleport` (`TriggerUIActionsSystem`).
+- CoreLib 5.0.1 `WorkbenchDefinition` benches never get an ObjectID unless some mod binds an item to
+  CoreLib's root workbench (`InitializeModdedEntities` returns early). So the Keepsake Bench pages are
+  edit-time prefabs copied from CoreLib's `TemplateWorkbenchEntity.prefab` (setup script); CoreLib's
+  `EntityModule` still finds them by `SupportsCoreLib`. `ModReskinCondition` is added at load, because
+  its `OnValidate` empties its list in the Editor.
 - CoreLib 5: the held-item module is `EquipmentSlotModule` (its docs call it EquipmentModule).
 - CoreLib (milestone 3) is a Unity git package in `Packages/manifest.json`
   (`…CoreLib.git?path=/Package#5.0.1`) and a required mod dependency named `CoreLib`. The

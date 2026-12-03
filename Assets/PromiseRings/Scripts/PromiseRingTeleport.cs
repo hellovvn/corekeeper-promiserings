@@ -30,12 +30,14 @@ namespace PromiseRings
     public static class PromiseRingTeleport
     {
         // TEST MODE, for testing alone: a Promise Ring lying on the ground also counts as a
-        // partner, so dropping one ring and using the other teleports you to it.
+        // partner, so dropping one ring and using the other teleports you to it. Rings are
+        // also free to craft (TestModeFreeCrafting.cs).
         // Kept ON during development (see CLAUDE.md); set to false only for the Workshop release.
         public const bool TestMode = true;
 
         // Closer than this (in tiles) counts as "already together": no teleport, no cooldown.
-        public const float AlreadyTogetherTiles = 2f;
+        // Same as the Sweethearts range, so the ring only works once you're out of healing range.
+        public const float AlreadyTogetherTiles = Sweethearts.RangeTiles;
 
         // How often (seconds) a player is told "no partner" while holding right-click.
         const double NoPartnerMessageInterval = 2.0;
@@ -167,6 +169,7 @@ namespace PromiseRings
     public partial class PromiseRingServerSystem : SystemBase
     {
         readonly List<ObjectID> ringIds = new List<ObjectID>();
+        bool loggedBenchIds;
         readonly PromiseRingEffectsHost effects = new PromiseRingEffectsHost();
         readonly Sweethearts.Host sweethearts = new Sweethearts.Host();
         readonly PromiseRingBond.Host bonds = new PromiseRingBond.Host();
@@ -219,6 +222,7 @@ namespace PromiseRings
                     if (id != ObjectID.None) ringIds.Add(id);
                 }
             }
+            if (!loggedBenchIds) { loggedBenchIds = true; PromiseRingsMod.LogKeepsakeBenchState(); }
 
             if (auxSystem == null) auxSystem = World.GetExistingSystemManaged<InventoryAuxDataSystem>();
             if (auxSystem == null) return;
@@ -430,16 +434,16 @@ namespace PromiseRings
                         });
                         break;
                     case PromiseRingTeleportRpc.Result.NoPartner:
-                        Say("Your partner isn't wearing their ring");
+                        Say("Your partner isn't carrying their ring");
                         break;
                     case PromiseRingTeleportRpc.Result.AlreadyTogether:
-                        Say($"Already next to {msg.partnerName}");
+                        Say("Already close to your partner");
                         break;
                     case PromiseRingTeleportRpc.Result.BondWaiting:
                         Say("Use your rings together to bond them");
                         break;
                     case PromiseRingTeleportRpc.Result.BondTooFar:
-                        Say($"Partner not within {PromiseRingBond.RangeTiles:0} tiles");
+                        Say($"Partner not within {PromiseRingBond.RangeTiles:0} tiles for bonding");
                         break;
                     case PromiseRingTeleportRpc.Result.Bonded:
                         Say($"Bonded to {msg.partnerName}!");
