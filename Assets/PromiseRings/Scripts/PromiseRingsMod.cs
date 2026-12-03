@@ -1,4 +1,6 @@
+using System.Linq;
 using CoreLib;
+using CoreLib.Submodule.Entity;
 using CoreLib.Submodule.EquipmentSlot;
 using PugMod;
 using UnityEngine;
@@ -49,6 +51,10 @@ namespace PromiseRings
             return names;
         }
 
+        // Milestone 8: internal name of the Keepsake Bench (the WorkbenchDefinition's itemID).
+        // Must never change once people have the bench in saves.
+        public const string KeepsakeBenchId = "PromiseRingsKeepsakeBench";
+
         /// <summary>Index of <paramref name="id"/> in <see cref="RingObjectNames"/>, or -1 if it isn't a ring.</summary>
         public static int RingIndex(ObjectID id)
         {
@@ -76,6 +82,25 @@ namespace PromiseRings
             Debug.Log("[PromiseRings] Registered ring equipment slot");
             if (PromiseRingTeleport.TestMode)
                 Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners, rings are free to craft");
+
+            // Milestone 8: the Keepsake Bench. CoreLib's entity module builds a workbench from
+            // every WorkbenchDefinition asset in the mods that depend on it (ours is
+            // Workbenches/KeepsakeBench.asset), using the recipe that's in it at that moment.
+            if (PromiseRingTeleport.TestMode) MakeKeepsakeBenchFree();
+            CoreLibMod.LoadSubmodule(typeof(EntityModule));
+            Debug.Log("[PromiseRings] Loaded CoreLib entity module (Keepsake Bench)");
+        }
+
+        // Test mode: crafting the Keepsake Bench costs nothing (empty ingredient list).
+        static void MakeKeepsakeBenchFree()
+        {
+            foreach (var mod in API.ModLoader.LoadedMods)
+            foreach (var bench in mod.Assets.OfType<WorkbenchDefinition>())
+            {
+                if (bench.itemID != KeepsakeBenchId) continue;
+                bench.recipe.Clear();
+                Debug.LogWarning("[PromiseRings] TEST MODE: the Keepsake Bench is free to craft");
+            }
         }
 
         // Runs once all mods are loaded.
