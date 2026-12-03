@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Unity.Collections;
@@ -148,6 +149,51 @@ namespace PromiseRings
                 foreach (var kv in lastUse)
                     if (now - kv.Value > WindowSeconds) stale.Add(kv.Key);
                 foreach (var e in stale) lastUse.Remove(e);
+            }
+
+            double nextNameRefresh;
+
+            /// <summary>
+            /// Once a second: keeps the names on bonded rings up to date (a renamed character, or
+            /// rings bonded before names were read correctly). A ring's owner name comes from the
+            /// player carrying it; the partner name from the partner if they're in the world.
+            /// </summary>
+            public void RefreshNames(EntityManager em, InventoryAuxDataSystemDataCD aux, List<PromiseRingTeleport.Carrier> carriers,
+                Func<ObjectID, bool> isRing, double now)
+            {
+                if (now < nextNameRefresh) return;
+                nextNameRefresh = now + 1.0;
+
+                foreach (var c in carriers)
+                {
+                    if (!em.Exists(c.holder) || !em.HasBuffer<ContainedObjectsBuffer>(c.holder)) continue;
+                    var inventory = em.GetBuffer<ContainedObjectsBuffer>(c.holder, true);
+                    for (int i = 0; i < inventory.Length; i++)
+                    {
+                        var item = inventory[i];
+                        if (!isRing(item.objectID) || item.auxDataIndex <= 0) continue;
+                        int bond = Read(em, aux, item);
+                        if (bond == 0 || Owner(bond) != c.key) continue; // only the owner's own rings
+                        if (!InventoryAuxDataSystemExtensions.TryGetExtraInventoryData(aux, em, item.auxDataIndex, out NameCD stored)) continue;
+
+                        TryParseNames(stored.Value.ToString(), out _, out var partnerName);
+                        string ownerName = c.player == Entity.Null ? "Test" : c.name.ToString();
+                        uint partnerKey = Partner(bond);
+                        if (partnerKey == TestKey) partnerName = "Test";
+                        else
+                            foreach (var p in carriers)
+                                if (p.player != Entity.Null && p.key == partnerKey) { partnerName = p.name.ToString(); break; }
+
+                        string wanted = NamesText(ownerName, partnerName ?? "Player");
+                        if (wanted == stored.Value.ToString()) continue;
+                        var name = new FixedString64Bytes();
+                        name.CopyFromTruncated(wanted);
+                        int index = item.auxDataIndex; // already allocated, so no new entities
+                        InventoryAuxDataSystemExtensions.SetOrAllocateComponentData(aux, em, ref index, new NameCD { Value = name });
+                        Debug.Log($"[PromiseRings] Ring name updated to \"{wanted}\"");
+                        inventory = em.GetBuffer<ContainedObjectsBuffer>(c.holder, true);
+                    }
+                }
             }
 
             static int Find(List<PromiseRingTeleport.Carrier> carriers, Entity player)

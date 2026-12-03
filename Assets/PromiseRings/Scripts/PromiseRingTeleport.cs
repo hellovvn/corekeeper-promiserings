@@ -274,6 +274,7 @@ namespace PromiseRings
 
             // 1b. Milestone 7: bond players who used unbonded rings together.
             bonds.Update(EntityManager, aux, list, effects, World.Time.ElapsedTime);
+            bonds.RefreshNames(EntityManager, aux, list, IsRing, World.Time.ElapsedTime);
 
             // 2. Send queued teleports / notices to the player who used the ring.
             while (PromiseRingTeleport.Requests.TryDequeue(out var request))
@@ -440,14 +441,18 @@ namespace PromiseRings
             messages.Dispose();
         }
 
-        // Milestone 7: a short pink text floating up from the player, like the game's
-        // achievement popups. Also logged.
+        // Milestone 7: a short pink text that floats up a little from the player and fades.
+        // Same call as the game's achievement popups (TextManager.SpawnAchievementText), but with
+        // the small bold font and a slow, short rise so it stays near the middle of the screen.
         static void Say(string text)
         {
             Debug.Log($"[PromiseRings] {text}");
             var player = Manager.main != null ? Manager.main.player : null;
             if (player == null || Manager.text == null) return;
-            Manager.text.SpawnAchievementText(text, player.center, PromiseRingEffects.RingPink);
+            Manager.text.SpawnCoolText(text, player.center, PromiseRingEffects.RingPink, TextManager.FontFace.boldSmall,
+                gravity: -3f, initialVelocity: 3f, lifetime: 2.5f, fadeInTime: 0.12f, fadeOutTime: 0.8f,
+                bounceIntensity: 1.5f, blinkFrequency: 25f, blinkSmoothness: 0.3f, minBlinkTransparency: 0.2f,
+                minVelocity: 0.2f, maxVelocity: 100f);
         }
     }
 }

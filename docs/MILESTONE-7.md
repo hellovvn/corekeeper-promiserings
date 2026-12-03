@@ -34,8 +34,16 @@ All of it is in `Scripts/PromiseRingBond.cs`, run by the host's `PromiseRingServ
     `NameCD` in place of its normal name (`PlayerController.GetObjectName`), as it does for
     pets. `Scripts/PromiseRingNames.cs` (Harmony postfixes on `GetObjectName` and
     `InventorySlotUI.GetHoverDescription`) turns that into the title and description line.
-- **Player keys.** A 16-bit number from the character's saved GUID (`PlayerGhost.playerGuid`),
-  so it stays the same between sessions and name changes.
+- **Player keys.** A 16-bit number from the character's saved GUID (`PlayerGhost.playerGuid`,
+  which the client fills from `SaveManager.GetCharacterGuid()` in its `StartGameRPC`), so it
+  belongs to the character: it stays the same between sessions, worlds and name changes,
+  another character on the same PC is someone else, and it survives a reinstall as long as
+  the character's save file is kept (e.g. by Steam Cloud).
+- **Other worlds.** A character's inventory is saved with each item's extra data
+  (`SaveManager.SetInventory`, `CharacterInventoryAuxData`), so a ring stays bonded in any
+  world, like a pet keeps its name.
+- **Names** are refreshed once a second by the host from whoever carries the ring (and the
+  partner, if they're in the world), so a renamed character shows up on the ring.
 - **Which ring is in hand.** `EquippedObjectCD.equippedSlotIndex` on the player.
 - **Messages.** `Manager.text.SpawnAchievementText` on the player's own game, sent by the host
   with the existing `PromiseRingTeleportRpc`.
@@ -55,3 +63,14 @@ A ring lying on the ground stands in for a partner:
 - The bond survives moving the ring to a chest, dropping it and picking it up.
 - With two players: bonding, the too-far message, teleport and Sweethearts only with your
   partner, and that a swapped ring refuses.
+- Another character on the same PC: the ring should refuse ("bonded to someone else").
+- Reinstall (or a new PC with the same character from Steam Cloud): the ring should still
+  work for its owner.
+- Taking the character to another world (with the mod): the ring stays bonded.
+- Deleting a ring: the inventory trash slot removes it for good.
+
+## Not doing
+
+- Limiting each couple to one bonded pair: the host only sees rings people carry, so a ring
+  left in a chest would slip past the check. Without the mod having its own save data it
+  can't be airtight, and a spare pair does no harm (each ring only works for its owner).
