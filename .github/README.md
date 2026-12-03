@@ -11,7 +11,7 @@ to each other.
 ![Requires CoreLib](https://img.shields.io/badge/requires-CoreLib%205.0.1%2B-8a5cf6)
 ![Multiplayer](https://img.shields.io/badge/multiplayer-required%20for%20all%20players-e05297)
 ![Status](https://img.shields.io/badge/status-released-4caf50)
-![Steam Workshop](https://img.shields.io/badge/Steam-Workshop-1b2838?logo=steam)
+[![Steam Workshop](https://img.shields.io/badge/Steam-Workshop-1b2838?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3850143284)
 
 <img src="../tools/PromiseRings_icons_8x.png" width="560" alt="All 60 Promise Ring icons: five stone shapes in ruby, fire opal, citrine, rose quartz, pearl, diamond, emerald, turquoise, sapphire, amethyst, tanzanite and onyx">
 
@@ -38,7 +38,7 @@ to each other.
 
 ## 📦 Install
 
-Subscribe to **Promise Rings** on the Steam Workshop, along with
+Subscribe to **[Promise Rings on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3850143284)**, along with
 **[CoreLib](https://github.com/CoreKeeperMods/CoreLib)** (5.0.1 or newer), which it needs.
 Everyone in the world needs both mods. Mods load when the game starts, so restart Core Keeper
 after subscribing.

@@ -74,8 +74,11 @@ instead of 5 minutes, and the rings are free to craft (`TestModeFreeCrafting.cs`
 - To test a change alone, turn it on in the working copy only, build with
   `CreateModAndItem` + `BuildAndInstall`, and turn it off again before committing. Then
   rebuild with `CreateAndBuild` before any Workshop upload.
-- Workshop uploads are done by the user in the Unity Editor (Mod SDK window, Steam Workshop
-  tab), from the mod built into the game's Mods folder. The description comes from
+- The Workshop item is **3850143284** (https://steamcommunity.com/sharedfiles/filedetails/?id=3850143284). Updates must go to
+  this ID, never a new item. Upload with the SDK's `PugModUploader/dist/win/PugModUploader.exe <config.json>`
+  (what Unity's Steam Workshop tab runs; `FileId` = the ID above, Steam must be running) or in
+  Unity (Mod SDK window, Steam Workshop tab, File ID field), from the mod built into the game's
+  Mods folder. Uploading publishes, so only when the user says to. The description comes from
   `Assets/PromiseRings/description.txt` (Steam BBCode); the thumbnail is
   `tools/WorkshopPreview.png` (`python tools/make_workshop_preview.py <option>`).
 
