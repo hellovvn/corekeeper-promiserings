@@ -83,7 +83,8 @@ instead of 5 minutes, and the rings are free to craft (`TestModeFreeCrafting.cs`
   `globalgamemanagers`): the game's `ModVersion.IsCompatible` (PugMod.Loader) matches tags against
   `^(\d+)\.(\d+)\.(\d+)` and, without one, shows "A mod is not compatible with this version".
   Unity adds it from `Assets/ModSDK/GameVersionRegistry.asset` `currentVersion`, which this project's
-  copy lacks, so add it by hand. Plus `Item`, `Script`, `Client`, `Server`. The description comes from
+  copy lacks, so add it by hand. Plus `Item`, `Script`, `Client`, `Server`.
+- The description comes from
   `Assets/PromiseRings/description.txt` (Steam BBCode); the thumbnail is
   `tools/WorkshopPreview.png` (`python tools/make_workshop_preview.py <option>`).
 
