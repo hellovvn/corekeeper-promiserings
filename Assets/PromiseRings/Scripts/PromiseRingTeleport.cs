@@ -29,7 +29,8 @@ namespace PromiseRings
     public static class PromiseRingTeleport
     {
         // TEST MODE, for testing alone: a Promise Ring lying on the ground also counts as a
-        // partner, so dropping one ring and using the other teleports you to it.
+        // partner, so dropping one ring and using the other teleports you to it. Rings are
+        // also free to craft (TestModeFreeCrafting.cs).
         // Kept ON during development (see CLAUDE.md); set to false only for the Workshop release.
         public const bool TestMode = true;
 

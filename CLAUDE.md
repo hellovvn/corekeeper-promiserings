@@ -50,14 +50,15 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   "Failed to resolve" lines come from the SDK and are noise.
 - Core Keeper only loads mods at startup. After installing, the game must be restarted.
   Testing in-game is done by the user. In the game console:
-  `spawnByName FriendshipRingPink 1`. Mod log lines are tagged `[PromiseRings]` in
+  `spawnByName PromiseRingHeartPink 1`. Mod log lines are tagged `[PromiseRings]` in
   `%USERPROFILE%\AppData\LocalLow\Pugstorm\Core Keeper\Player.log`.
 
 ## Test mode stays on until release
 
 `PromiseRingTeleport.TestMode` (`Assets/PromiseRings/Scripts/PromiseRingTeleport.cs`) is
 **on (`true`) for all development**, so the user can test alone: a dropped ring counts as a
-teleport partner and the cooldown is 10 seconds instead of 5 minutes.
+teleport partner, the cooldown is 10 seconds instead of 5 minutes, and the rings are free to
+craft (`TestModeFreeCrafting.cs`).
 
 - At the start of **every new conversation**, check that it is still `true`; if a branch
   has it `false`, turn it back on. Don't turn it off at the end of a milestone.
@@ -73,10 +74,12 @@ teleport partner and the cooldown is 10 seconds instead of 5 minutes.
   tutorials; they don't apply to the current game.
 - The mod ships **C# source that the game compiles at load**. Never use editor-only
   `#if` defines (e.g. `USE_PUG_OTHER`) in `Assets/PromiseRings/Scripts`.
-- Item IDs `FriendshipRingPink` / `FriendshipRingBlue` (objectName, termKey, file names)
-  **must never change**; saves reference them. They are the pink and blue hearts; every other
-  ring is `PromiseRing<Shape><Colour>` (milestone 7). Players see "<Colour> <Shape> Promise
-  Ring". New files, labels and previews say "Promise Ring", not "Friendship Ring".
+- Item IDs are `PromiseRing<Shape><Colour>` (objectName, termKey, file names), e.g.
+  `PromiseRingHeartPink`; players see "<Colour> <Shape> Promise Ring". They **must never
+  change** once the mod is on the Workshop, because saves reference them. (Before release the
+  old `FriendshipRingPink` / `FriendshipRingBlue` were renamed to `PromiseRingHeartPink` /
+  `PromiseRingHeartBlue`; the setup script deletes the old assets.) New files, labels and
+  previews say "Promise Ring", not "Friendship Ring".
 - Keep `Assets/PromiseRingsSetup` editor-only and outside the mod folder; it must never ship.
 
 ## Verified engine facts (don't re-derive)

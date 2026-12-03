@@ -726,8 +726,7 @@ if __name__ == "__main__":
 
 # ---- Export the chosen rings as the mod's real 16x16 sprites ---------------------------
 # Every shape in every strong colour, on the silver J2 band. Item names must match
-# PromiseRingsMod.RingObjectName and Setup.ItemName: the pink and blue hearts keep their
-# original IDs (saves reference them), everything else is PromiseRing<Shape><Colour>.
+# PromiseRingsMod.RingObjectName and Setup.ItemName: PromiseRing<Shape><Colour>.
 #   <Item>.png      = inventory/hotbar icon
 #   <Item>Held.png  = held-in-hand / dropped sprite (same picture: no see-through pixels)
 RING_SHAPES = [("Heart", HEART8, 8), ("Star", STAR, 7), ("Moon", MOON_KEPT, 8),
@@ -736,20 +735,152 @@ RING_COLOURS = ["Pink", "Blue", "Green", "Yellow", "Purple", "Teal"]
 
 
 def ring_item_name(shape, colour_name):
-    if shape == "Heart" and colour_name in ("Pink", "Blue"):
-        return "FriendshipRing" + colour_name
     return f"PromiseRing{shape}{colour_name}"
 
 
+# Unity import settings for the ring sprites (point filter, 16 px per unit, no compression),
+# as the first ring sprite had them. guid and spriteID are replaced per file.
+SPRITE_META_TEMPLATE = """fileFormatVersion: 2
+guid: a0a6311031744dc6b96a98c549fa4af3
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Server
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: a62d57424911436aad494ac1900e7c4b
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+"""
+
+
 def write_sprite_meta(png_path):
-    """Unity import settings for a new sprite, copied from an existing ring sprite
-    (point filter, 16 px per unit, no compression) with fresh IDs."""
+    """Writes the .meta (Unity import settings) for a new sprite, with fresh IDs."""
     import re
     import uuid
     meta = png_path.with_name(png_path.name + ".meta")
     if meta.exists():
         return
-    template = (ROOT / "Assets" / "PromiseRings" / "Art" / "FriendshipRingPink.png.meta").read_text(encoding="utf-8")
+    template = SPRITE_META_TEMPLATE
     text = re.sub(r"^guid: \w+", "guid: " + uuid.uuid4().hex, template, count=1, flags=re.M)
     text = re.sub(r"spriteID: \w+", "spriteID: " + uuid.uuid4().hex, text, count=1)
     meta.write_text(text, encoding="utf-8", newline="\n")

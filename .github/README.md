@@ -24,10 +24,10 @@ colours.
 | 7 | New silver-band art; five stone shapes in six colours (30 rings), each glowing its own colour | 🚧 in progress |
 
 For quick testing you can also spawn the rings with the game's console:
-`spawnByName FriendshipRingPink 1` / `spawnByName FriendshipRingBlue 1` (the pink and blue
-hearts), or `spawnByName PromiseRing<Shape><Colour> 1` for the rest, e.g.
-`spawnByName PromiseRingStarYellow 1`. Shapes: `Heart`, `Star`, `Moon`, `Bow`, `Note`;
-colours: `Pink`, `Blue`, `Green`, `Yellow`, `Purple`, `Teal`.
+`spawnByName PromiseRing<Shape><Colour> 1`, e.g. `spawnByName PromiseRingStarYellow 1`.
+Shapes: `Heart`, `Star`, `Moon`, `Bow`, `Note`; colours: `Pink`, `Blue`, `Green`, `Yellow`,
+`Purple`, `Teal`. While the mod is in development (test mode) the rings are also free to
+craft.
 
 The mod is marked **required for multiplayer**: everyone in the world needs it.
 It needs **[CoreLib](https://github.com/CoreKeeperMods/CoreLib) 5.0.1+**, installed from the
@@ -98,9 +98,7 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
 ## Design notes
 
 - **30 items, one per shape and colour:** "<Colour> <Shape> Promise Ring", e.g. "Yellow
-  Star Promise Ring" (`PromiseRingStarYellow`). The pink and blue hearts keep their original
-  IDs `FriendshipRingPink` / `FriendshipRingBlue`, which predate the "Promise Ring" name and
-  stay as they are so existing rings keep working. The rarity sets the name colour (pink and
+  Star Promise Ring" (`PromiseRingStarYellow`). The rarity sets the name colour (pink and
   purple Epic, blue and teal Rare, green Uncommon, yellow Legendary). A recipe makes one kind
   of item, so each ring has its own recipe. Any ring pairs with any other.
 - **Recipe at a game workbench:** each ring lists its ingredients on its prefab. A small

@@ -23,12 +23,10 @@ namespace PromiseRings
         public static readonly string[] RingShapes = { "Heart", "Star", "Moon", "Bow", "Note" };
         public static readonly string[] RingColours = { "Pink", "Blue", "Green", "Yellow", "Purple", "Teal" };
 
-        // The "Object Name" on a ring prefab's Object Authoring. The pink and blue hearts keep
-        // their original "FriendshipRing" IDs so rings already in saves stay valid.
+        // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarYellow.
+        // Must never change once the mod is released: saves reference these names.
         public static string RingObjectName(string shape, string colour) =>
-            shape == "Heart" && (colour == "Pink" || colour == "Blue")
-                ? "FriendshipRing" + colour
-                : "PromiseRing" + shape + colour;
+            "PromiseRing" + shape + colour;
 
         // Any of these counts as "a Promise Ring"; any ring pairs with any other.
         public static readonly string[] RingObjectNames = AllRingObjectNames();
@@ -60,7 +58,7 @@ namespace PromiseRings
                 PromiseRingSlot.ObjectTypeId, EquipmentSlotModule.EMPTY_PREFAB, new PromiseRingLogic());
             Debug.Log("[PromiseRings] Registered ring equipment slot");
             if (PromiseRingTeleport.TestMode)
-                Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners");
+                Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners, rings are free to craft");
         }
 
         // Runs once all mods are loaded.

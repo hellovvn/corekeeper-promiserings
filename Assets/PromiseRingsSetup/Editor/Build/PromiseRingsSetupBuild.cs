@@ -24,9 +24,7 @@ namespace PromiseRingsSetup
         // The rings: every stone shape in every colour (30 items). Internal names must match
         // PromiseRingsMod.RingObjectName and the sprite file names from
         // tools/make_ring_perspective.py --install, and must never change once people have
-        // them in saves. Each has its own icon, prefab and text.
-        // The pink and blue hearts keep their original "FriendshipRing" IDs for save
-        // compatibility; players only ever see "Promise Ring".
+        // them in saves (from the Workshop release on). Each has its own icon, prefab and text.
         static readonly (string id, string title)[] Shapes =
         {
             ("Heart", "Heart"), ("Star", "Star"), ("Moon", "Moon"), ("Bow", "Bow"), ("Note", "Music Note"),
@@ -46,10 +44,7 @@ namespace PromiseRingsSetup
             ("Teal", Rarity.Rare, new Color(0.4f, 1f, 0.78f)),
         };
 
-        static string ItemName(string shape, string colour) =>
-            shape == "Heart" && (colour == "Pink" || colour == "Blue")
-                ? "FriendshipRing" + colour
-                : $"PromiseRing{shape}{colour}";
+        static string ItemName(string shape, string colour) => $"PromiseRing{shape}{colour}";
 
         static System.Collections.Generic.IEnumerable<(string name, string title, Rarity rarity, Color glow)> Items()
         {
@@ -78,8 +73,9 @@ namespace PromiseRingsSetup
         const string RingObjectType = "PromiseRings:PromiseRing";
         // Mod name of CoreLib, as listed in its own metadata. The game loads it before us.
         const string CoreLibModName = "CoreLib";
-        // The original single ring (before the pink/blue split); removed if still present.
-        const string LegacyItem = "FriendshipRing";
+        // Old items, removed if still present: the original single ring, and the pink and blue
+        // rings from before milestone 7 (now PromiseRingHeartPink / PromiseRingHeartBlue).
+        static readonly string[] LegacyItems = { "FriendshipRing", "FriendshipRingPink", "FriendshipRingBlue" };
 
         static string PrefabPath(string item) => $"{ModDir}/Prefabs/{item}.prefab";
         static string SpritePath(string item) => $"{ModDir}/Art/{item}.png";
@@ -115,7 +111,7 @@ namespace PromiseRingsSetup
             CreateMod();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             UseModDataContext();
-            RemoveLegacyItem();
+            RemoveLegacyItems();
             foreach (var (item, title, rarity, glow) in Items())
             {
                 var prefab = CreatePrefab(item);
@@ -348,21 +344,25 @@ namespace PromiseRingsSetup
             entry.FindPropertyRelative("description").stringValue = description;
         }
 
-        // ---- Remove the original single "FriendshipRing" (replaced by pink + blue) -------
+        // ---- Remove old items that were replaced or renamed --------------------------------
 
-        static void RemoveLegacyItem()
+        static void RemoveLegacyItems()
         {
-            var paths = new[]
+            foreach (var item in LegacyItems)
             {
-                PrefabPath(LegacyItem),
-                SpritePath(LegacyItem),
-                $"{DataDir}/EntityAuthoringDataBlock/{LegacyItem}.asset",
-                $"{DataDir}/TextDataBlock/Items/{LegacyItem}.asset",
-            };
-            foreach (var p in paths)
-            {
-                if (AssetDatabase.LoadMainAssetAtPath(p) != null && AssetDatabase.DeleteAsset(p))
-                    Log($"Removed old {p}");
+                var paths = new[]
+                {
+                    PrefabPath(item),
+                    SpritePath(item),
+                    $"{ModDir}/Art/{item}Held.png",
+                    $"{DataDir}/EntityAuthoringDataBlock/{item}.asset",
+                    $"{DataDir}/TextDataBlock/Items/{item}.asset",
+                };
+                foreach (var p in paths)
+                {
+                    if (AssetDatabase.LoadMainAssetAtPath(p) != null && AssetDatabase.DeleteAsset(p))
+                        Log($"Removed old {p}");
+                }
             }
             ScriptableDataEditorUtility.InvalidateDataBlockCache();
         }
