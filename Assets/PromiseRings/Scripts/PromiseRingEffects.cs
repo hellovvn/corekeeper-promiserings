@@ -168,7 +168,7 @@ namespace PromiseRings
     /// <summary>Host → every player's game: "play the departure/arrival effect here".</summary>
     public struct PromiseRingEffectRpc : IRpcCommand
     {
-        public enum Kind : byte { Departure, Arrival }
+        public enum Kind : byte { Departure, Arrival, Bond }
 
         public Kind kind;
         public float3 position;
@@ -218,6 +218,13 @@ namespace PromiseRings
             }
         }
 
+        /// <summary>Milestone 7: hearts and a chime on both rings when a pair is bonded.</summary>
+        public void OnBonded(EntityManager em, float3 a, float3 b)
+        {
+            Broadcast(em, PromiseRingEffectRpc.Kind.Bond, a);
+            Broadcast(em, PromiseRingEffectRpc.Kind.Bond, b);
+        }
+
         public void Clear() => pending.Clear();
 
         static void Broadcast(EntityManager em, PromiseRingEffectRpc.Kind kind, float3 position)
@@ -250,6 +257,7 @@ namespace PromiseRings
         protected override void OnCreate()
         {
             rpcQuery = GetEntityQuery(ComponentType.ReadOnly<PromiseRingEffectRpc>(), ComponentType.ReadOnly<ReceiveRpcCommandRequest>());
+            Debug.Log($"[PromiseRings] Effects client system created in {World.Name}");
         }
 
         protected override void OnUpdate()

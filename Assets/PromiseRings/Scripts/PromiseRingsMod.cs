@@ -15,12 +15,24 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingsMod : IMod
     {
-        public const string Version = "0.6.0";
+        public const string Version = "0.7.0";
 
         // Must match the "Object Name" on each ring prefab's Object Authoring.
         // Any of these counts as "a Promise Ring" (pink and blue pair with each other).
         // (Internal IDs keep their original "FriendshipRing" names so existing rings stay valid.)
         public static readonly string[] RingObjectNames = { "FriendshipRingPink", "FriendshipRingBlue" };
+
+        // Display names, in the same order (a bonded ring is shown as "<owner>'s <name>").
+        public static readonly string[] RingDisplayNames = { "Pink Promise Ring", "Blue Promise Ring" };
+
+        /// <summary>Index of <paramref name="id"/> in <see cref="RingObjectNames"/>, or -1 if it isn't a ring.</summary>
+        public static int RingIndex(ObjectID id)
+        {
+            if (id == ObjectID.None) return -1;
+            for (int i = 0; i < RingObjectNames.Length; i++)
+                if (API.Authoring.GetObjectID(RingObjectNames[i]) == id) return i;
+            return -1;
+        }
 
         // Runs very early, before game content is set up.
         public void EarlyInit()
