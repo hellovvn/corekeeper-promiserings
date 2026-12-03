@@ -575,6 +575,8 @@ MonoBehaviour:
     amount: 1
   - objectName: PromiseRingNotePearl
     amount: 1
+  - objectName: PromiseRingNoteDiamond
+    amount: 1
   - objectName: PromiseRingNoteFireOpal
     amount: 1
   includeCraftedObjectsFromBuildings: []
