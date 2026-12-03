@@ -69,9 +69,39 @@ namespace PromiseRings
         public static int RingIndex(ObjectID id)
         {
             if (id == ObjectID.None) return -1;
+            return RingIndexMap().TryGetValue(id, out int index) ? index : -1;
+        }
+
+        // ObjectID -> index in RingObjectNames. It's asked for every item name, tooltip and
+        // dropped item the game shows, so the 60 names are looked up once, not on every call.
+        // Mod IDs are assigned at load: until all rings have one, the map is rebuilt (right away
+        // while none has, then every RetryEvery calls). Readers get a finished map (swapped in whole).
+        static volatile Dictionary<ObjectID, int> ringIndexById = new Dictionary<ObjectID, int>();
+        static int callsSinceRetry;
+        static bool warnedMissingRings;
+        const int RetryEvery = 256;
+
+        static Dictionary<ObjectID, int> RingIndexMap()
+        {
+            var map = ringIndexById;
+            if (map.Count == RingObjectNames.Length) return map;
+            if (map.Count > 0 && ++callsSinceRetry < RetryEvery) return map;
+            callsSinceRetry = 0;
+
+            var fresh = new Dictionary<ObjectID, int>(RingObjectNames.Length);
             for (int i = 0; i < RingObjectNames.Length; i++)
-                if (API.Authoring.GetObjectID(RingObjectNames[i]) == id) return i;
-            return -1;
+            {
+                var ringId = API.Authoring.GetObjectID(RingObjectNames[i]);
+                if (ringId != ObjectID.None && !fresh.ContainsKey(ringId)) fresh[ringId] = i;
+            }
+            if (fresh.Count > 0 && fresh.Count < RingObjectNames.Length && !warnedMissingRings)
+            {
+                warnedMissingRings = true;
+                var missing = RingObjectNames.Where(n => API.Authoring.GetObjectID(n) == ObjectID.None);
+                Debug.LogWarning($"[PromiseRings] Some rings have no ObjectID: {string.Join(", ", missing)}");
+            }
+            ringIndexById = fresh;
+            return fresh;
         }
 
         // Runs very early, before game content is set up.

@@ -63,7 +63,9 @@ namespace PromiseRings
                 nextTick = 0;
             }
 
-            public void Update(EntityManager em, List<PromiseRingTeleport.Carrier> carriers, Entity healthChangeList, double now)
+            // getHealthChangeList waits for the game's jobs on that list, so it's only called on
+            // the once-a-second tick, not every frame.
+            public void Update(EntityManager em, List<PromiseRingTeleport.Carrier> carriers, System.Func<Entity> getHealthChangeList, double now)
             {
                 if (now < nextTick) return;
                 nextTick = now + 1.0;
@@ -88,6 +90,7 @@ namespace PromiseRings
                     }
                 }
 
+                var healthChangeList = together.Count > 0 ? getHealthChangeList() : Entity.Null;
                 foreach (var player in together)
                 {
                     if (!em.Exists(player) || !em.HasComponent<HealthCD>(player)) continue;

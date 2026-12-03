@@ -21,7 +21,7 @@ namespace PromiseRings
     ///   - <c>NameCD.Value</c> holds both names, "Alex &amp; Sam" (owner first). The game shows an
     ///     item's NameCD in place of its normal name (PlayerController.GetObjectName), the same
     ///     way it shows a pet's name; <see cref="PromiseRingNames"/> turns it into
-    ///     "Alex's Pink Promise Ring" and a "bonded to Sam" line in the description.
+    ///     "Alex's Rose Quartz Heart Promise Ring" and a "bonded to Sam" line in the description.
     ///
     /// How to bond: both players hold an unbonded ring, stand within <see cref="RangeTiles"/>
     /// of each other and use (right-click) their rings at the same time (within
@@ -40,6 +40,9 @@ namespace PromiseRings
         public const uint TestKey = 0xFFFF;
 
         /// <summary>A player's 16-bit key, from their character's saved GUID. Never 0 or <see cref="TestKey"/>.</summary>
+        // 16 bits, because owner and partner share one int. So about 1 pair of characters in
+        // 65,000 gets the same key, and their rings would answer to each other. Saves store
+        // these keys, so the formula must not change.
         public static uint PlayerKey(Unity.Entities.Hash128 guid) => math.hash(guid.Value) % 0xFFFDu + 1u;
 
         public static int Pack(uint owner, uint partner) => (int)((owner << 16) | (partner & 0xFFFF));
@@ -59,9 +62,8 @@ namespace PromiseRings
         public static bool Write(EntityManager em, InventoryAuxDataSystemDataCD aux, Entity holder, int slot,
             ObjectID expected, uint owner, uint partner, string displayName)
         {
-            if (!em.Exists(holder) || !em.HasBuffer<ContainedObjectsBuffer>(holder)) return false;
+            if (!CanWrite(em, holder, slot, expected)) return false;
             var buffer = em.GetBuffer<ContainedObjectsBuffer>(holder);
-            if (slot < 0 || slot >= buffer.Length || buffer[slot].objectID != expected) return false;
             int index = buffer[slot].auxDataIndex;
 
             var name = new FixedString64Bytes();
@@ -75,6 +77,14 @@ namespace PromiseRings
             item.auxDataIndex = index;
             buffer[slot] = item;
             return true;
+        }
+
+        /// <summary>Whether <paramref name="holder"/> still has <paramref name="expected"/> at <paramref name="slot"/>.</summary>
+        static bool CanWrite(EntityManager em, Entity holder, int slot, ObjectID expected)
+        {
+            if (!em.Exists(holder) || !em.HasBuffer<ContainedObjectsBuffer>(holder)) return false;
+            var buffer = em.GetBuffer<ContainedObjectsBuffer>(holder, true);
+            return slot >= 0 && slot < buffer.Length && buffer[slot].objectID == expected;
         }
 
         // ---- requests from the ring logic (which CoreLib may run in a job) --------------
@@ -100,10 +110,12 @@ namespace PromiseRings
                 while (Requests.TryDequeue(out var player)) users.Add(player);
                 foreach (var player in users) lastUse[player] = now;
 
+                // Rings bonded this update, by what holds them (the player, or a dropped item in
+                // test mode). The carrier list still shows them as unbonded until next update.
                 var bonded = new HashSet<Entity>();
                 foreach (var player in users)
                 {
-                    if (bonded.Contains(player)) continue;
+                    if (bonded.Contains(player)) continue; // a player is their own ring's holder
                     int me = Find(carriers, player);
                     if (me < 0 || !carriers[me].HoldsUnbondedRing) continue;
                     var a = carriers[me];
@@ -116,7 +128,7 @@ namespace PromiseRings
                     for (int i = 0; i < carriers.Count; i++)
                     {
                         var b = carriers[i];
-                        if (i == me || !b.HoldsUnbondedRing || bonded.Contains(b.player)) continue;
+                        if (i == me || !b.HoldsUnbondedRing || bonded.Contains(b.holder)) continue;
                         bool isDropped = b.player == Entity.Null;
                         if (!isDropped && !(lastUse.TryGetValue(b.player, out var t) && now - t <= WindowSeconds)) continue;
                         float d = math.distance(a.position, b.position);
@@ -134,13 +146,10 @@ namespace PromiseRings
 
                     var other = carriers[best];
                     if (!Bond(em, aux, a, other)) continue;
-                    bonded.Add(player);
+                    bonded.Add(a.holder);
+                    bonded.Add(other.holder);
                     lastUse.Remove(player);
-                    if (other.player != Entity.Null)
-                    {
-                        bonded.Add(other.player);
-                        lastUse.Remove(other.player);
-                    }
+                    if (other.player != Entity.Null) lastUse.Remove(other.player);
                     effects.OnBonded(em, a.position3, other.position3);
                 }
 
@@ -189,9 +198,11 @@ namespace PromiseRings
                                 if (p.player != Entity.Null && p.key == partnerKey) { partnerName = p.name.ToString(); break; }
 
                         string wanted = NamesText(ownerName, partnerName ?? "Player");
-                        if (wanted == stored.Value.ToString()) continue;
+                        // Compare as stored (cut to NameCD's size), or a long pair of names would
+                        // never match and be rewritten every second.
                         var name = new FixedString64Bytes();
                         name.CopyFromTruncated(wanted);
+                        if (name == stored.Value) continue;
                         int index = item.auxDataIndex; // already allocated, so no new entities
                         InventoryAuxDataSystemExtensions.SetOrAllocateComponentData(aux, em, ref index, new NameCD { Value = name });
                         Debug.Log($"[PromiseRings] Ring name updated to \"{wanted}\"");
@@ -212,8 +223,16 @@ namespace PromiseRings
                 uint keyA = a.key, keyB = b.player == Entity.Null ? TestKey : b.key;
                 string nameA = a.name.ToString(), nameB = b.player == Entity.Null ? "Test" : b.name.ToString();
 
-                // Stored as "<owner> & <partner>"; shown as "<owner>'s Pink Promise Ring" plus a
+                // Stored as "<owner> & <partner>"; shown as "<owner>'s Rose Quartz Heart Promise Ring" plus a
                 // "bonded to" line in the description (PromiseRingNames).
+                // Check both rings before writing either: a half-written bond would leave one ring
+                // pointing at a partner whose ring never points back, and rings can't be unbonded.
+                // (In test mode the dropped-ring list can be half a second old.)
+                if (!CanWrite(em, a.holder, a.heldSlot, a.heldObject) || !CanWrite(em, b.holder, b.heldSlot, b.heldObject))
+                {
+                    Debug.LogWarning($"[PromiseRings] Bond: a ring moved before it could be bonded ({nameA} slot {a.heldSlot}, {nameB} slot {b.heldSlot})");
+                    return false;
+                }
                 if (!Write(em, aux, a.holder, a.heldSlot, a.heldObject, keyA, keyB, NamesText(nameA, nameB)))
                 {
                     Debug.LogWarning($"[PromiseRings] Bond: couldn't write {nameA}'s ring (slot {a.heldSlot})");
@@ -235,10 +254,19 @@ namespace PromiseRings
 
         // ---- the names stored on a bonded ring ------------------------------------------
 
-        // Online names are at most 29 bytes, so "<owner> & <partner>" always fits the 61 bytes of NameCD.
+        // Names are at most 29 bytes, so "<owner> & <partner>" nearly always fits the 61 bytes of
+        // NameCD (a name with " &" in it grows by one byte per "&", see SafeName).
         const string NameSeparator = " & ";
 
-        public static string NamesText(string owner, string partner) => owner + NameSeparator + partner;
+        public static string NamesText(string owner, string partner) => SafeName(owner) + NameSeparator + SafeName(partner);
+
+        // A name like "Rock & Roll" would make the stored text ambiguous ("Rock & Roll & Sam"),
+        // and RefreshNames would then rebuild it from the wrong split every second. So the space
+        // before an "&" inside a name becomes a non-breaking space: it looks the same in game,
+        // but " &" then only ever appears in the separator, and the first " & " is always it.
+        // Rings stored the old way still parse the same as before.
+        public static string SafeName(string name) =>
+            string.IsNullOrEmpty(name) ? name : name.Replace(" &", "\u00A0&");
 
         public static bool TryParseNames(string text, out string owner, out string partner)
         {

@@ -20,7 +20,7 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingSlot : global::EquipmentSlot, IModEquipmentSlot
     {
-        // Unique name of the rings' object type. Both rings use it. Must stay the same.
+        // Unique name of the rings' object type. Every ring uses it. Must stay the same.
         public const string ObjectTypeId = "PromiseRings:PromiseRing";
 
         protected override EquipmentSlotType slotType => EquipmentSlotModule.GetEquipmentSlotType<PromiseRingSlot>();
@@ -46,9 +46,9 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingLogic : IEquipmentLogic
     {
-        // 5 minutes, per player. Uses the game's own item cooldown, which is saved per player,
-        // synced to clients and drawn as the cooldown sweep on the hotbar slot.
-        // 5 minutes; only 10 seconds while TestMode is on, for quicker testing.
+        // 5 minutes per player (only 10 seconds while TestMode is on, for quicker testing).
+        // Uses the game's own item cooldown, which is saved per player, synced to clients and
+        // drawn as the cooldown sweep on the hotbar slot.
         public const float CooldownSeconds = PromiseRingTeleport.TestMode ? 10f : 5 * 60;
 
         public bool CanUseWhileSitting => false;

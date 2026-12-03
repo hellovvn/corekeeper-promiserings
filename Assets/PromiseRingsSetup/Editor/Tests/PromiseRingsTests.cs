@@ -257,6 +257,46 @@ namespace PromiseRingsSetup.Tests
         }
 
         [Test]
+        public void BondNamesWithAnAmpersandRoundTrip()
+        {
+            Assert.IsTrue(PromiseRingBond.TryParseNames(PromiseRingBond.NamesText("Rock & Roll", "Sam & Max"), out var owner, out var partner));
+            // Shown the same: only the space before each "&" is a non-breaking one.
+            Assert.AreEqual("Rock & Roll", owner.Replace(' ', ' '));
+            Assert.AreEqual("Sam & Max", partner.Replace(' ', ' '));
+            Assert.AreEqual("A &", PromiseRingBond.TryParseNames(PromiseRingBond.NamesText("A &", "& B"), out owner, out partner)
+                ? owner.Replace(' ', ' ') : null);
+            Assert.AreEqual("& B", partner);
+        }
+
+        // RefreshNames rebuilds the text from what it parsed every second: that must settle.
+        [TestCase("Alex", "Sam")]
+        [TestCase("Rock & Roll", "Sam")]
+        [TestCase("Alex", "Sam & Max")]
+        [TestCase("A & B & C", " & ")]
+        public void RebuildingBondNamesIsStable(string ownerName, string partnerName)
+        {
+            var stored = PromiseRingBond.NamesText(ownerName, partnerName);
+            Assert.IsTrue(PromiseRingBond.TryParseNames(stored, out var owner, out var partner));
+            Assert.AreEqual(stored, PromiseRingBond.NamesText(owner, partner));
+            Assert.AreEqual(stored, PromiseRingBond.NamesText(ownerName, partner), "owner name refreshed from the player");
+        }
+
+        // A ring bonded before the fix, by "Rock & Roll" with Sam, stored "Rock & Roll & Sam".
+        // With the owner online and the partner not, it's rewritten once, then stays the same.
+        [Test]
+        public void OldAmpersandBondNamesStopGrowing()
+        {
+            string stored = "Rock & Roll & Sam";
+            for (int refresh = 0; refresh < 2; refresh++)
+            {
+                Assert.IsTrue(PromiseRingBond.TryParseNames(stored, out _, out var partner));
+                stored = PromiseRingBond.NamesText("Rock & Roll", partner);
+            }
+            Assert.IsTrue(PromiseRingBond.TryParseNames(stored, out _, out var last));
+            Assert.AreEqual(stored, PromiseRingBond.NamesText("Rock & Roll", last));
+        }
+
+        [Test]
         public void EmptyBondNamesBecomePlayer()
         {
             Assert.IsTrue(PromiseRingBond.TryParseNames(PromiseRingBond.NamesText("", ""), out var owner, out var partner));

@@ -141,15 +141,10 @@ namespace PromiseRings
         static void Tint(PuffID puff, Vector3 renderPosition, int count, Color32 color)
         {
             string name = puff.ToString();
-            ParticleSystem system = null;
-            float best = 1f; // must be within 1 tile of where we played it
-            foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
-            {
-                var n = ps.gameObject.name;
-                if (n != name && n != name + "(Clone)") continue;
-                float d = Vector3.Distance(ps.transform.position, renderPosition);
-                if (d < best) { best = d; system = ps; }
-            }
+            // Searching every particle system in the scene is slow, so the ones named after this
+            // puff are remembered; the scene is only searched again when none of them is here.
+            var system = Closest(PuffSystems(name, false), renderPosition);
+            if (system == null) system = Closest(PuffSystems(name, true), renderPosition);
             if (system == null)
             {
                 Debug.LogWarning($"[PromiseRings] Couldn't find the {name} particle system to tint");
@@ -162,6 +157,35 @@ namespace PromiseRings
             for (int i = Mathf.Max(0, got - count); i < got; i++)
                 particleBuffer[i].startColor = color;
             system.SetParticles(particleBuffer, got);
+        }
+
+        static readonly Dictionary<string, List<ParticleSystem>> puffSystems = new Dictionary<string, List<ParticleSystem>>();
+
+        static List<ParticleSystem> PuffSystems(string name, bool search)
+        {
+            if (!puffSystems.TryGetValue(name, out var list)) puffSystems[name] = list = new List<ParticleSystem>();
+            list.RemoveAll(ps => ps == null); // destroyed with a scene
+            if (!search) return list;
+            list.Clear();
+            foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
+            {
+                var n = ps.gameObject.name;
+                if (n == name || n == name + "(Clone)") list.Add(ps);
+            }
+            return list;
+        }
+
+        // The one within 1 tile of where we played the puff, or null.
+        static ParticleSystem Closest(List<ParticleSystem> systems, Vector3 renderPosition)
+        {
+            ParticleSystem system = null;
+            float best = 1f;
+            foreach (var ps in systems)
+            {
+                float d = Vector3.Distance(ps.transform.position, renderPosition);
+                if (d < best) { best = d; system = ps; }
+            }
+            return system;
         }
     }
 
@@ -280,8 +304,10 @@ namespace PromiseRings
                     }
                     else
                     {
-                        PromiseRingEffects.RememberVisibleFade();
-                        PromiseRingEffects.Play(PromiseRingEffects.Departure, msg.position);
+                        // Only a departure starts a teleport fade; a bond can happen while
+                        // someone else's fade is running, which would be the wrong baseline.
+                        if (msg.kind == PromiseRingEffectRpc.Kind.Departure) PromiseRingEffects.RememberVisibleFade();
+                        PromiseRingEffects.Play(PromiseRingEffects.Departure, msg.position); // a bond uses the same hearts
                     }
                 }
                 messages.Dispose();
