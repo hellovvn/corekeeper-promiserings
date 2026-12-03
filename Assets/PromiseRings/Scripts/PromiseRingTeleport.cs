@@ -196,6 +196,7 @@ namespace PromiseRings
             });
             healthChangeQuery = GetEntityQuery(ComponentType.ReadWrite<HealthChangeBuffer>());
             PromiseRingTeleport.Reset();
+            Debug.Log($"[PromiseRings] Host system created in {World.Name}");
         }
 
         protected override void OnDestroy()
@@ -287,6 +288,8 @@ namespace PromiseRings
                 var rpc = EntityManager.CreateEntity();
                 EntityManager.AddComponentData(rpc, request.message);
                 EntityManager.AddComponentData(rpc, new SendRpcCommandRequest { TargetConnection = connection });
+                if (request.message.result != PromiseRingTeleportRpc.Result.Teleport)
+                    Debug.Log($"[PromiseRings] Host: notice {request.message.result} to player {request.player.Index} (connection {connection.Index})");
 
                 if (request.message.result == PromiseRingTeleportRpc.Result.Teleport)
                 {
@@ -392,14 +395,25 @@ namespace PromiseRings
         {
             rpcQuery = GetEntityQuery(ComponentType.ReadOnly<PromiseRingTeleportRpc>(), ComponentType.ReadOnly<ReceiveRpcCommandRequest>());
             RequireForUpdate(rpcQuery);
+            Debug.Log($"[PromiseRings] Client system created in {World.Name}");
         }
 
         protected override void OnUpdate()
         {
             var messages = rpcQuery.ToComponentDataArray<PromiseRingTeleportRpc>(Allocator.Temp);
             EntityManager.DestroyEntity(rpcQuery);
+            Debug.Log($"[PromiseRings] Client ({World.Name}) received {messages.Length} message(s)");
 
             foreach (var msg in messages)
+            {
+                try { Handle(msg); }
+                catch (Exception e) { Debug.LogError($"[PromiseRings] Client failed to handle {msg.result}: {e}"); }
+            }
+            messages.Dispose();
+        }
+
+        static void Handle(PromiseRingTeleportRpc msg)
+        {
             {
                 switch (msg.result)
                 {
@@ -438,7 +452,6 @@ namespace PromiseRings
                         break;
                 }
             }
-            messages.Dispose();
         }
 
         // Milestone 7: a short pink text that floats up a little from the player and fades.
@@ -448,11 +461,23 @@ namespace PromiseRings
         {
             Debug.Log($"[PromiseRings] {text}");
             var player = Manager.main != null ? Manager.main.player : null;
-            if (player == null || Manager.text == null) return;
-            Manager.text.SpawnCoolText(text, player.center, PromiseRingEffects.RingPink, TextManager.FontFace.boldSmall,
-                gravity: -3f, initialVelocity: 3f, lifetime: 2.5f, fadeInTime: 0.12f, fadeOutTime: 0.8f,
-                bounceIntensity: 1.5f, blinkFrequency: 25f, blinkSmoothness: 0.3f, minBlinkTransparency: 0.2f,
-                minVelocity: 0.2f, maxVelocity: 100f);
+            if (player == null || Manager.text == null)
+            {
+                Debug.LogWarning("[PromiseRings] No local player or text manager to show the message");
+                return;
+            }
+            try
+            {
+                Manager.text.SpawnCoolText(text, player.center, PromiseRingEffects.RingPink, TextManager.FontFace.boldSmall,
+                    gravity: -3f, initialVelocity: 3f, lifetime: 2.5f, fadeInTime: 0.12f, fadeOutTime: 0.8f,
+                    bounceIntensity: 1.5f, blinkFrequency: 25f, blinkSmoothness: 0.3f, minBlinkTransparency: 0.2f,
+                    minVelocity: 0.2f, maxVelocity: 100f);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[PromiseRings] Small text failed, using the achievement text: {e}");
+                Manager.text.SpawnAchievementText(text, player.center, PromiseRingEffects.RingPink);
+            }
         }
     }
 }

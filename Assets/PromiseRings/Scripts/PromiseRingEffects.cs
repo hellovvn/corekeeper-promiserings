@@ -257,6 +257,7 @@ namespace PromiseRings
         protected override void OnCreate()
         {
             rpcQuery = GetEntityQuery(ComponentType.ReadOnly<PromiseRingEffectRpc>(), ComponentType.ReadOnly<ReceiveRpcCommandRequest>());
+            Debug.Log($"[PromiseRings] Effects client system created in {World.Name}");
         }
 
         protected override void OnUpdate()
@@ -266,6 +267,7 @@ namespace PromiseRings
             {
                 var messages = rpcQuery.ToComponentDataArray<PromiseRingEffectRpc>(Allocator.Temp);
                 EntityManager.DestroyEntity(rpcQuery);
+                Debug.Log($"[PromiseRings] Effects client ({World.Name}) received {messages.Length} effect(s)");
                 foreach (var msg in messages)
                 {
                     if (msg.kind == PromiseRingEffectRpc.Kind.Arrival)

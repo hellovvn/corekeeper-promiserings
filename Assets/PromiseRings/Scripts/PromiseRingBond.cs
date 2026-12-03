@@ -176,8 +176,12 @@ namespace PromiseRings
                         if (bond == 0 || Owner(bond) != c.key) continue; // only the owner's own rings
                         if (!InventoryAuxDataSystemExtensions.TryGetExtraInventoryData(aux, em, item.auxDataIndex, out NameCD stored)) continue;
 
-                        TryParseNames(stored.Value.ToString(), out _, out var partnerName);
-                        string ownerName = c.player == Entity.Null ? "Test" : c.name.ToString();
+                        TryParseNames(stored.Value.ToString(), out var ownerName, out var partnerName);
+                        // The owner's name comes from the owner carrying it. A ring on the ground
+                        // keeps its stored name (unless it's the test partner's).
+                        if (c.key == TestKey) ownerName = "Test";
+                        else if (c.player != Entity.Null) ownerName = c.name.ToString();
+                        else if (ownerName == null) continue;
                         uint partnerKey = Partner(bond);
                         if (partnerKey == TestKey) partnerName = "Test";
                         else
