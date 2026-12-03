@@ -1,6 +1,6 @@
 // PromiseRings setup, phase 2: does the Editor clicking for you.
 //   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer" + CoreLib dependency,
-//                       rename Scripts~ -> Scripts, build the pink + blue ring prefabs,
+//                       rename Scripts~ -> Scripts, build the 30 ring prefabs,
 //                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip).
 //   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
 // Run headless:
@@ -21,18 +21,43 @@ namespace PromiseRingsSetup
         const string ModName = "PromiseRings";
         const string ModDir = "Assets/" + ModName;
         const string DataDir = ModDir + "/Data";
-        // The rings. Internal names must match PromiseRingsMod.RingObjectNames and must never
-        // change once people have them in saves. Each has its own icon, prefab and text.
-        // (The internal names say "FriendshipRing" for save compatibility; players see "Promise Ring".)
-        // Rarity sets the name colour in the tooltip: Epic = pink/purple, Rare = blue.
-        // Glow = the game's LightSourceAuthoring "glows when held in hand" light, like glowing
-        // plants; no drawn aura on the icon.
-        static readonly (string name, string title, Rarity rarity, Color glow)[] Items =
+        // The rings: every stone shape in every colour (30 items). Internal names must match
+        // PromiseRingsMod.RingObjectName and the sprite file names from
+        // tools/make_ring_perspective.py --install, and must never change once people have
+        // them in saves. Each has its own icon, prefab and text.
+        // The pink and blue hearts keep their original "FriendshipRing" IDs for save
+        // compatibility; players only ever see "Promise Ring".
+        static readonly (string id, string title)[] Shapes =
         {
-            // pastel pink / soft teal-blue (fully saturated was far too strong in game)
-            ("FriendshipRingPink", "Pink Promise Ring", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
-            ("FriendshipRingBlue", "Blue Promise Ring", Rarity.Rare, new Color(0.38f, 0.86f, 0.95f)),
+            ("Heart", "Heart"), ("Star", "Star"), ("Moon", "Moon"), ("Bow", "Bow"), ("Note", "Music Note"),
         };
+        // Rarity sets the name colour in the tooltip: Epic = pink/purple, Rare = blue
+        // (both seen in game); Uncommon (green) and Legendary (orange) not checked in game yet.
+        // Glow = the game's LightSourceAuthoring "glows when held in hand" light, like glowing
+        // plants, in a soft version of the stone's colour (fully saturated was far too strong
+        // in game). No drawn aura on the icon.
+        static readonly (string id, Rarity rarity, Color glow)[] Colours =
+        {
+            ("Pink", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
+            ("Blue", Rarity.Rare, new Color(0.38f, 0.86f, 0.95f)),
+            ("Green", Rarity.Uncommon, new Color(0.56f, 0.95f, 0.6f)),
+            ("Yellow", Rarity.Legendary, new Color(1f, 0.88f, 0.5f)),
+            ("Purple", Rarity.Epic, new Color(0.8f, 0.64f, 1f)),
+            ("Teal", Rarity.Rare, new Color(0.4f, 1f, 0.78f)),
+        };
+
+        static string ItemName(string shape, string colour) =>
+            shape == "Heart" && (colour == "Pink" || colour == "Blue")
+                ? "FriendshipRing" + colour
+                : $"PromiseRing{shape}{colour}";
+
+        static System.Collections.Generic.IEnumerable<(string name, string title, Rarity rarity, Color glow)> Items()
+        {
+            foreach (var (shape, shapeTitle) in Shapes)
+                foreach (var (colour, rarity, glow) in Colours)
+                    yield return (ItemName(shape, colour), $"{colour} {shapeTitle} Promise Ring", rarity, glow);
+        }
+
         // How the game uses this (read from LightSourceConverter / ConditionsEffectsHandler):
         // handGlow becomes ActAsLightSourceWhenHeldInHandCD with range = round(intensity), and
         // range is the light's radius in tiles. It's merged with the player's other glow
@@ -91,7 +116,7 @@ namespace PromiseRingsSetup
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             UseModDataContext();
             RemoveLegacyItem();
-            foreach (var (item, title, rarity, glow) in Items)
+            foreach (var (item, title, rarity, glow) in Items())
             {
                 var prefab = CreatePrefab(item);
                 SetRarity(prefab, rarity);
@@ -198,7 +223,8 @@ namespace PromiseRingsSetup
             Log($"{prefab.name} rarity -> {rarity}");
         }
 
-        // icon = inventory/hotbar (with the soft aura); smallIcon = held in hand / dropped (plain).
+        // icon = inventory/hotbar; smallIcon = held in hand / dropped (kept as a separate file
+        // so the two can differ again, e.g. an aura on the inventory icon only).
         static void SetIcons(GameObject prefab, string item)
         {
             var icon = AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath(item));
@@ -210,7 +236,7 @@ namespace PromiseRingsSetup
             inv.smallIcon = held;
             EditorUtility.SetDirty(inv);
             PrefabUtility.SavePrefabAsset(prefab);
-            Log($"{item}: icon = aura, smallIcon = plain");
+            Log($"{item}: icon + smallIcon set");
         }
 
         static void SetHeldGlow(GameObject prefab, Color color)

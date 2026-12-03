@@ -15,12 +15,33 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingsMod : IMod
     {
-        public const string Version = "0.6.0";
+        public const string Version = "0.7.0";
 
-        // Must match the "Object Name" on each ring prefab's Object Authoring.
-        // Any of these counts as "a Promise Ring" (pink and blue pair with each other).
-        // (Internal IDs keep their original "FriendshipRing" names so existing rings stay valid.)
-        public static readonly string[] RingObjectNames = { "FriendshipRingPink", "FriendshipRingBlue" };
+        // Every stone shape comes in every colour (30 rings). Must match the setup script
+        // (PromiseRingsSetup.Setup.ItemName) and the sprite names from
+        // tools/make_ring_perspective.py --install.
+        public static readonly string[] RingShapes = { "Heart", "Star", "Moon", "Bow", "Note" };
+        public static readonly string[] RingColours = { "Pink", "Blue", "Green", "Yellow", "Purple", "Teal" };
+
+        // The "Object Name" on a ring prefab's Object Authoring. The pink and blue hearts keep
+        // their original "FriendshipRing" IDs so rings already in saves stay valid.
+        public static string RingObjectName(string shape, string colour) =>
+            shape == "Heart" && (colour == "Pink" || colour == "Blue")
+                ? "FriendshipRing" + colour
+                : "PromiseRing" + shape + colour;
+
+        // Any of these counts as "a Promise Ring"; any ring pairs with any other.
+        public static readonly string[] RingObjectNames = AllRingObjectNames();
+
+        static string[] AllRingObjectNames()
+        {
+            var names = new string[RingShapes.Length * RingColours.Length];
+            int i = 0;
+            foreach (var shape in RingShapes)
+                foreach (var colour in RingColours)
+                    names[i++] = RingObjectName(shape, colour);
+            return names;
+        }
 
         // Runs very early, before game content is set up.
         public void EarlyInit()

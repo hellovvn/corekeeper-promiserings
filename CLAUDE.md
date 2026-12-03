@@ -44,7 +44,8 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
 - Item definitions (names, rarity, light colour, tooltip) live in
   `Assets/PromiseRingsSetup/Editor/Build/PromiseRingsSetupBuild.cs`. Change them there and
   re-run `CreateModAndItem` rather than hand-editing prefabs or DataBlock YAML.
-- Icons come from `python tools/make_ring_options.py --install` (design 21).
+- Icons come from `python tools/make_ring_perspective.py --install` (silver J2 band, 5 shapes x
+  6 colours). It also writes Unity `.meta` files for new sprites.
 - Success = `Successfully built mod at ...` and no `error CS` in the log. Harmony/MonoMod
   "Failed to resolve" lines come from the SDK and are noise.
 - Core Keeper only loads mods at startup. After installing, the game must be restarted.
@@ -73,7 +74,9 @@ teleport partner and the cooldown is 10 seconds instead of 5 minutes.
 - The mod ships **C# source that the game compiles at load**. Never use editor-only
   `#if` defines (e.g. `USE_PUG_OTHER`) in `Assets/PromiseRings/Scripts`.
 - Item IDs `FriendshipRingPink` / `FriendshipRingBlue` (objectName, termKey, file names)
-  **must never change**; saves reference them. The display name is "Pink/Blue Promise Ring".
+  **must never change**; saves reference them. They are the pink and blue hearts; every other
+  ring is `PromiseRing<Shape><Colour>` (milestone 7). Players see "<Colour> <Shape> Promise
+  Ring". New files, labels and previews say "Promise Ring", not "Friendship Ring".
 - Keep `Assets/PromiseRingsSetup` editor-only and outside the mod folder; it must never ship.
 
 ## Verified engine facts (don't re-derive)

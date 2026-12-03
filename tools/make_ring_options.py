@@ -540,12 +540,16 @@ DESIGNS4 = [
 ]
 render(DESIGNS4, "FriendshipRing_options4_8x.png")
 
-# ---- Export the chosen design (21) as the mod's real 16x16 sprites ----------------------
+# ---- Old export of design 21 (the first pink + blue icons) ------------------------------
+# Superseded: the mod's sprites now come from tools/make_ring_perspective.py --install.
+# Kept for reference behind --install-design-21 so it can't overwrite the new art by accident.
 #   FriendshipRing<Colour>.png      = inventory/hotbar icon, with the soft aura
 #   FriendshipRing<Colour>Held.png  = held-in-hand / dropped sprite, no aura
 #                                     (the in-hand glow is a real light on the prefab)
 import sys
 if "--install" in sys.argv:
+    print("The ring sprites now come from: python tools/make_ring_perspective.py --install")
+if "--install-design-21" in sys.argv:
     art = ROOT / "Assets" / "PromiseRings" / "Art"
     for gem, name in (("pink", "Pink"), ("blue", "Blue")):
         for aura, suffix in ((True, ""), (False, "Held")):

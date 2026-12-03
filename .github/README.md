@@ -1,10 +1,11 @@
 # Promise Rings: a Core Keeper mod
 
-A matching pair of rings for two co-op players. Hold your ring and use it to be carried to
-the side of whoever wears its match, and get a small **Sweethearts** buff while you're
-close to each other.
+Promise rings for co-op players. Hold your ring and use it to be carried to the side of
+whoever wears its match, and get a small **Sweethearts** buff while you're close to each
+other. Every ring comes in five stone shapes (heart, star, moon, bow, music note) and six
+colours.
 
-<img src="../tools/PromiseRings_icons_8x.png" width="272" alt="Pink and Blue Promise Ring icons">
+<img src="../tools/PromiseRings_icons_8x.png" width="424" alt="All 30 Promise Ring icons: five stone shapes in pink, blue, green, yellow, purple and teal">
 
 > Fan-made mod, not affiliated with Pugstorm. This repo contains only the mod's own files.
 > It does **not** include the Core Keeper Mod SDK or any game files. You get those yourself
@@ -20,9 +21,13 @@ close to each other.
 | 4 | Host-authoritative teleport to the nearest player carrying a ring | ✅ done |
 | 5 | Pink hearts + a sound when you leave and land | ✅ done |
 | 6 | Sweethearts buff: both slowly heal while within 10 tiles, with a buff-bar icon | ✅ done |
+| 7 | New silver-band art; five stone shapes in six colours (30 rings), each glowing its own colour | 🚧 in progress |
 
 For quick testing you can also spawn the rings with the game's console:
-`spawnByName FriendshipRingPink 1` / `spawnByName FriendshipRingBlue 1`.
+`spawnByName FriendshipRingPink 1` / `spawnByName FriendshipRingBlue 1` (the pink and blue
+hearts), or `spawnByName PromiseRing<Shape><Colour> 1` for the rest, e.g.
+`spawnByName PromiseRingStarYellow 1`. Shapes: `Heart`, `Star`, `Moon`, `Bow`, `Note`;
+colours: `Pink`, `Blue`, `Green`, `Yellow`, `Purple`, `Teal`.
 
 The mod is marked **required for multiplayer**: everyone in the world needs it.
 It needs **[CoreLib](https://github.com/CoreKeeperMods/CoreLib) 5.0.1+**, installed from the
@@ -79,9 +84,9 @@ first time if the clone was shallow).
 
 ```
 Assets/PromiseRings/        the mod (everything that ships)
-  Art/                      icons: <Colour>.png = inventory icon (soft aura),
-                            <Colour>Held.png = held/dropped sprite (no aura)
-  Prefabs/                  FriendshipRingPink / FriendshipRingBlue items
+  Art/                      icons: <Item>.png = inventory icon,
+                            <Item>Held.png = held/dropped sprite
+  Prefabs/                  the 30 ring items
   Data/                     DataBlocks: entity registration + name/tooltip text
   Scripts/                  C# (shipped as source; the game compiles it at load)
   PromiseRings.asset        mod build settings
@@ -92,11 +97,12 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
 
 ## Design notes
 
-- **Two items, one per player:** `FriendshipRingPink` ("Pink Promise Ring", Epic) and
-  `FriendshipRingBlue` ("Blue Promise Ring", Rare). The rarity sets the name colour. A
-  recipe makes one kind of item, so each colour has its own recipe at half the cost. Any
-  ring pairs with any other. (The internal IDs predate the "Promise Ring" name and stay as
-  they are so existing rings keep working.)
+- **30 items, one per shape and colour:** "<Colour> <Shape> Promise Ring", e.g. "Yellow
+  Star Promise Ring" (`PromiseRingStarYellow`). The pink and blue hearts keep their original
+  IDs `FriendshipRingPink` / `FriendshipRingBlue`, which predate the "Promise Ring" name and
+  stay as they are so existing rings keep working. The rarity sets the name colour (pink and
+  purple Epic, blue and teal Rare, green Uncommon, yellow Legendary). A recipe makes one kind
+  of item, so each ring has its own recipe. Any ring pairs with any other.
 - **Recipe at a game workbench:** each ring lists its ingredients on its prefab. A small
   Harmony patch (`Scripts/JewelryWorkbenchRecipes.cs`) adds both rings to the Jewelry
   Workbench's (and Advanced Jewelry Workbench's) recipe list just before the game reads it,
@@ -107,12 +113,13 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
   mechanism modded tools use, which runs in the game's own equipment system on client and
   host. The 5-minute rest is the game's own per-player item cooldown, so the hotbar shows
   the usual cooldown sweep. Details: [docs/MILESTONE-3.md](../docs/MILESTONE-3.md).
-- **Glow:** the held light is the game's `LightSourceAuthoring` "glows when held in hand".
-  Its intensity is rounded and used as the light radius in tiles (currently 3). Other glow
-  accessories can override it. The held sprite has no drawn aura, because the game draws
-  held items without partial transparency.
+- **Glow:** the held light is the game's `LightSourceAuthoring` "glows when held in hand",
+  in a soft version of each ring's stone colour. Its intensity is rounded and used as the
+  light radius in tiles (currently 3). Other glow accessories can override it. The sprites
+  have no drawn aura or see-through pixels, because the game draws held items without
+  partial transparency.
 - **The friend only needs a ring somewhere in their inventory** to be teleported to.
   Sweethearts applies when both carry a ring and are within ~10 tiles.
 
-Icons are generated by `tools/make_ring_options.py` (design 21);
-`python tools/make_ring_options.py --install` re-exports them.
+Icons are generated by `tools/make_ring_perspective.py` (silver band, seen at an angle);
+`python tools/make_ring_perspective.py --install` re-exports all 30.

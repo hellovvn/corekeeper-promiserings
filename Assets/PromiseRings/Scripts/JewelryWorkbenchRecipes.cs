@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PromiseRings
 {
     /// <summary>
-    /// Milestone 2: the Jewelry Workbench (and its upgraded version) can craft both rings.
+    /// Milestone 2: the Jewelry Workbench (and its upgraded version) can craft every ring.
     ///
     /// A workbench's recipe list is its <see cref="CraftingAuthoring.canCraftObjects"/> list.
     /// The game reads that list in <c>InventoryConverter.Convert</c> when it loads each object,
