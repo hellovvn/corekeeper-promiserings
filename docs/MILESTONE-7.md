@@ -57,17 +57,22 @@ A ring lying on the ground stands in for a partner:
 2. Walk away and use your ring: you teleport to the dropped one. Sweethearts works near it.
 3. Pick up the dropped ring and use it: "This ring is bonded to someone else".
 
-## To check in game
+## Tested
 
-- The bonded name shows in the tooltip and stays after saving and reloading the world.
-- The bond survives moving the ring to a chest, dropping it and picking it up.
+Solo in game with test mode: bonding (hearts and "Bonded to Test!"), the floating messages,
+teleport to the bonded ring, the names in the tooltip, names kept after save and reload,
+another character on the same PC is refused, and the trash slot deletes a ring.
+
+## Still to check
+
 - With two players: bonding, the too-far message, teleport and Sweethearts only with your
-  partner, and that a swapped ring refuses.
-- Another character on the same PC: the ring should refuse ("bonded to someone else").
+  partner, a swapped ring refuses, and the names show on the other player's game.
 - Reinstall (or a new PC with the same character from Steam Cloud): the ring should still
   work for its owner.
 - Taking the character to another world (with the mod): the ring stays bonded.
-- Deleting a ring: the inventory trash slot removes it for good.
+- In two early sessions the player's side handled none of the host's messages (no text,
+  hearts or teleport) while the host sent them. Not reproduced since. The client systems
+  log "created in ClientWorld0" at startup; if it happens again, check for those lines.
 
 ## Not doing
 

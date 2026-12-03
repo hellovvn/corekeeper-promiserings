@@ -20,7 +20,7 @@ hold yours and use it to be carried to the side of whoever wears its match, and 
 | 4 | Host-authoritative teleport to the nearest player carrying a ring | ✅ done |
 | 5 | Pink hearts + a sound when you leave and land | ✅ done |
 | 6 | Sweethearts buff: both slowly heal while within 10 tiles, with a buff-bar icon | ✅ done |
-| 7 | Bonded pairs: bond two rings in person; each ring answers only to its owner and leads only to their partner ([notes](../docs/MILESTONE-7.md)) | 🧪 testing |
+| 7 | Bonded pairs: bond two rings in person; each ring answers only to its owner and leads only to their partner ([notes](../docs/MILESTONE-7.md)) | ✅ done |
 | 8 | Promise Ring workbench: a placeable bench of its own for crafting the rings ([plan](../docs/MILESTONE-8.md)) | 📝 to do |
 
 For quick testing you can also spawn the rings with the game's console:

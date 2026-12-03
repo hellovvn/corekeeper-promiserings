@@ -288,8 +288,6 @@ namespace PromiseRings
                 var rpc = EntityManager.CreateEntity();
                 EntityManager.AddComponentData(rpc, request.message);
                 EntityManager.AddComponentData(rpc, new SendRpcCommandRequest { TargetConnection = connection });
-                if (request.message.result != PromiseRingTeleportRpc.Result.Teleport)
-                    Debug.Log($"[PromiseRings] Host: notice {request.message.result} to player {request.player.Index} (connection {connection.Index})");
 
                 if (request.message.result == PromiseRingTeleportRpc.Result.Teleport)
                 {
@@ -402,7 +400,6 @@ namespace PromiseRings
         {
             var messages = rpcQuery.ToComponentDataArray<PromiseRingTeleportRpc>(Allocator.Temp);
             EntityManager.DestroyEntity(rpcQuery);
-            Debug.Log($"[PromiseRings] Client ({World.Name}) received {messages.Length} message(s)");
 
             foreach (var msg in messages)
             {

@@ -267,7 +267,6 @@ namespace PromiseRings
             {
                 var messages = rpcQuery.ToComponentDataArray<PromiseRingEffectRpc>(Allocator.Temp);
                 EntityManager.DestroyEntity(rpcQuery);
-                Debug.Log($"[PromiseRings] Effects client ({World.Name}) received {messages.Length} effect(s)");
                 foreach (var msg in messages)
                 {
                     if (msg.kind == PromiseRingEffectRpc.Kind.Arrival)
