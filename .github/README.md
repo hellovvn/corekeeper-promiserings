@@ -89,7 +89,7 @@ first time if the clone was shallow).
 Assets/PromiseRings/        the mod (everything that ships)
   Art/                      icons: <Item>.png = inventory icon,
                             <Item>Held.png = held/dropped sprite
-  Prefabs/                  the 35 ring items
+  Prefabs/                  the 35 ring items and the Keepsake Bench pages
   Data/                     DataBlocks: entity registration + name/tooltip text
   Scripts/                  C# (shipped as source; the game compiles it at load)
   PromiseRings.asset        mod build settings
@@ -109,12 +109,13 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
   with the world. A bonded ring only works for its owner. Details:
   [docs/MILESTONE-7.md](../docs/MILESTONE-7.md).
 - **Keepsake Bench:** each ring lists its ingredients on its prefab. The rings are crafted
-  only at the mod's own Keepsake Bench (`PromiseRingsKeepsakeBench`, 1 tile), which CoreLib's
-  entity module builds from a `WorkbenchDefinition` asset (`Workbenches/KeepsakeBench.asset`,
-  made by the setup script). A crafting screen fits 18 recipes, so the 35 rings get one page per shape
-  (Hearts, Stars, Moons, Bows, Music Notes) that the window's arrows switch between. A small Harmony patch (`Scripts/KeepsakeBenchRecipes.cs`) adds
-  the bench to the Basic Workbench's recipe list just before the game reads it. While
-  TestMode is on, the bench costs nothing. Details: [docs/MILESTONE-8.md](../docs/MILESTONE-8.md).
+  only at the mod's own Keepsake Bench (`PromiseRingsKeepsakeBench`, 1 tile). The setup script
+  builds it from CoreLib's workbench template as a normal item prefab, like the rings. A crafting
+  screen fits 18 recipes, so the 35 rings get one page per shape (Hearts, Stars, Moons, Bows,
+  Music Notes) that the window's arrows switch between. A small Harmony patch
+  (`Scripts/KeepsakeBenchRecipes.cs`) adds the bench to the Basic Workbench's recipe list just
+  before the game reads it. While TestMode is on, the bench costs nothing. Details:
+  [docs/MILESTONE-8.md](../docs/MILESTONE-8.md).
 - **Held item, not worn:** select it on the hotbar and use it (right-click). The rings
   get their own object type and equipment slot through CoreLib's EquipmentSlot module
   (`ModObjectTypeAuthoring` on the prefabs, `Scripts/PromiseRingSlot.cs`), the same

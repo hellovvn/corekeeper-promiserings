@@ -114,6 +114,11 @@ craft (`TestModeFreeCrafting.cs`).
 - The game's mod loader only rewrites `SystemAPI` calls inside a system's `OnUpdate`; anywhere else
   they throw `No suitable code replacement generated` at runtime. Use `EntityQuery`/`EntityManager` in helpers.
   The host doesn't validate `UIInputAction.Teleport` (`TriggerUIActionsSystem`).
+- CoreLib 5.0.1 `WorkbenchDefinition` benches never get an ObjectID unless some mod binds an item to
+  CoreLib's root workbench (`InitializeModdedEntities` returns early). So the Keepsake Bench pages are
+  edit-time prefabs copied from CoreLib's `TemplateWorkbenchEntity.prefab` (setup script); CoreLib's
+  `EntityModule` still finds them by `SupportsCoreLib`. `ModReskinCondition` is added at load, because
+  its `OnValidate` empties its list in the Editor.
 - CoreLib 5: the held-item module is `EquipmentSlotModule` (its docs call it EquipmentModule).
 - CoreLib (milestone 3) is a Unity git package in `Packages/manifest.json`
   (`…CoreLib.git?path=/Package#5.0.1`) and a required mod dependency named `CoreLib`. The

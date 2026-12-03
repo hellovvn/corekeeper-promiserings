@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using CoreLib;
 using CoreLib.Submodule.Entity;
 using CoreLib.Submodule.Entity.Component;
 using CoreLib.Submodule.EquipmentSlot;
+using Pug.Sprite;
 using PugMod;
 using UnityEngine;
 
@@ -52,7 +54,8 @@ namespace PromiseRings
             return names;
         }
 
-        // Milestone 8: internal name of the Keepsake Bench (the WorkbenchDefinition's itemID).
+        // Milestone 8: internal name of the Keepsake Bench (its prefab's Object Name; the other
+        // pages are this + 2..5).
         // Must never change once people have the bench in saves.
         public const string KeepsakeBenchId = "PromiseRingsKeepsakeBench";
 
@@ -84,68 +87,54 @@ namespace PromiseRings
             if (PromiseRingTeleport.TestMode)
                 Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners, rings are free to craft");
 
-            // Milestone 8: the Keepsake Bench. CoreLib's entity module builds a workbench from
-            // every WorkbenchDefinition asset in the mods that depend on it (ours is
-            // Workbenches/KeepsakeBench.asset), using the recipe that's in it at that moment.
-            if (PromiseRingTeleport.TestMode) MakeKeepsakeBenchFree();
+            // Milestone 8: the Keepsake Bench. Its pages are normal item prefabs in our mod (made
+            // by the setup script from CoreLib's workbench template). CoreLib's entity module runs
+            // them: it finds them by their SupportsCoreLib component and gives each page its window
+            // titles and the placed bench its sprites.
             CoreLibMod.LoadSubmodule(typeof(EntityModule));
-            Debug.Log("[PromiseRings] Loaded CoreLib entity module (Keepsake Bench)");
-            RegisterKeepsakeBenches();
+            SkinKeepsakeBenches();
         }
 
-        // CoreLib 5.0.1 builds our workbenches (EntityModule.AddWorkbenchDefinition) but only
-        // registers them with the game when some mod binds an entity to CoreLib's root workbench
-        // (InitializeModdedEntities returns before RegisterAuthoringGameObject otherwise). Without
-        // that, the bench has no ObjectID: it can't be crafted or spawned. So register our own
-        // bench pages here, unless CoreLib already did (it registers all of them in that case).
-        // The module builds them synchronously inside LoadSubmodule, as hidden copies of its
-        // template prefab, which Resources.FindObjectsOfTypeAll finds.
-        // Diagnostic (the bench couldn't be spawned): once the world runs, does the game know the
-        // bench, and is it in the game's list of item definitions (EntityAuthoringDataBlocks)?
+        // Name of the bench's SpriteAssetSkin (setup script: BenchSkinName).
+        const string KeepsakeBenchSkin = "KeepsakeBenchSkin";
+
+        // Gives the placed bench our sprites instead of CoreLib's plain workbench: CoreLib applies
+        // a ModReskinCondition when a bench is placed (ModWorkbenchBuilding.OnSpawn). It's added
+        // here rather than in the setup script because that component empties its own list in the
+        // Editor (its OnValidate expects a graphicalPrefab; ours uses CoreLib's graphicalRef).
+        static void SkinKeepsakeBenches()
+        {
+            int skinned = 0;
+            foreach (var mod in API.ModLoader.LoadedMods)
+            {
+                var skin = mod.Assets.OfType<SpriteAssetSkin>().FirstOrDefault(s => s != null && s.name == KeepsakeBenchSkin);
+                if (skin == null) continue;
+                foreach (var go in mod.Assets.OfType<GameObject>())
+                {
+                    var authoring = go != null ? go.GetComponent<ObjectAuthoring>() : null;
+                    if (authoring == null || authoring.objectName == null || !authoring.objectName.StartsWith(KeepsakeBenchId)) continue;
+                    var reskin = go.GetComponent<ModReskinCondition>();
+                    if (reskin == null) reskin = go.AddComponent<ModReskinCondition>();
+                    reskin.season = Season.None;
+                    var skinRef = new DataBlockRef<SpriteAssetSkin>(skin.address);
+                    // One entry per sprite the workbench graphic reskins (as CoreLib does).
+                    reskin.reskin = new List<SpriteSkinFromEntityAndSeason.SkinAndGradientMap>
+                    {
+                        new SpriteSkinFromEntityAndSeason.SkinAndGradientMap { skinRef = skinRef },
+                        new SpriteSkinFromEntityAndSeason.SkinAndGradientMap { skinRef = skinRef },
+                    };
+                    skinned++;
+                }
+            }
+            if (skinned == 0) Debug.LogWarning("[PromiseRings] Keepsake Bench skin not found, the bench will look like CoreLib's workbench");
+            else Debug.Log($"[PromiseRings] Keepsake Bench skin set on {skinned} page(s)");
+        }
+
+        // Diagnostic: once the world runs, does the game know the bench?
         public static void LogKeepsakeBenchState()
         {
             Debug.Log($"[PromiseRings] Check: {RingObjectNames[0]} has ObjectID {API.Authoring.GetObjectID(RingObjectNames[0])}, " +
                       $"{KeepsakeBenchId} has ObjectID {API.Authoring.GetObjectID(KeepsakeBenchId)}");
-            int blocks = 0;
-            foreach (var block in ScriptableData.GetDataBlocks<EntityAuthoringDataBlock>())
-            {
-                if (block == null) continue;
-                var authoring = block.prefab != null ? block.prefab.GetComponent<ObjectAuthoring>() : null;
-                var name = authoring != null ? authoring.objectName : null;
-                if (name == null || !name.StartsWith(KeepsakeBenchId)) continue;
-                blocks++;
-                Debug.Log($"[PromiseRings] Check: data block '{block.name}' -> {name}, prefab active {block.prefab.activeSelf}");
-            }
-            Debug.Log($"[PromiseRings] Check: {blocks} Keepsake Bench data block(s)");
-        }
-
-        static void RegisterKeepsakeBenches()
-        {
-            var all = Resources.FindObjectsOfTypeAll<SupportsCoreLib>();
-            if (all.Any(s => s.bindToRootWorkbench))
-            {
-                Debug.Log("[PromiseRings] CoreLib registers the workbenches itself");
-                return;
-            }
-            foreach (var s in all)
-            {
-                var authoring = s.GetComponent<ObjectAuthoring>();
-                if (authoring == null || authoring.objectName == null || !authoring.objectName.StartsWith(KeepsakeBenchId)) continue;
-                API.Authoring.RegisterAuthoringGameObject(s.gameObject);
-                Debug.Log($"[PromiseRings] Registered workbench {authoring.objectName}");
-            }
-        }
-
-        // Test mode: crafting the Keepsake Bench costs nothing (empty ingredient list).
-        static void MakeKeepsakeBenchFree()
-        {
-            foreach (var mod in API.ModLoader.LoadedMods)
-            foreach (var bench in mod.Assets.OfType<WorkbenchDefinition>())
-            {
-                if (bench.itemID != KeepsakeBenchId) continue;
-                bench.recipe.Clear();
-                Debug.LogWarning("[PromiseRings] TEST MODE: the Keepsake Bench is free to craft");
-            }
         }
 
         // Runs once all mods are loaded.

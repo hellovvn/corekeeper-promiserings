@@ -18,14 +18,25 @@ A placeable bench of its own, and the only place where the Promise Rings are cra
 
 ## How it's built
 
-- **CoreLib's `WorkbenchDefinition`.** `PromiseRingsSetup.Setup.CreateModAndItem` writes
-  `Assets/PromiseRings/Workbenches/KeepsakeBench.asset` (item ID, rarity, icons, recipe, the two
-  rings, window title) and a `SpriteAssetSkin` DataBlock `KeepsakeBenchSkin`. The skin targets
-  CoreLib's own workbench sprite and swaps its four views for ours (down, then side2 / up / side,
-  the same order as CoreLib's `WorkbenchRootSkin`), each with its bottom pixel on the tile.
-- **At load**, `PromiseRingsMod.EarlyInit` loads CoreLib's `EntityModule`, which finds the
-  definition in our mod and builds a normal workbench from CoreLib's template prefab. In test
-  mode it first empties the definition's recipe.
+- **One prefab per page, made ahead of time (milestone 9).** `PromiseRingsSetup.Setup.CreateModAndItem`
+  copies CoreLib's workbench template (`TemplateWorkbenchEntity.prefab`) the same way CoreLib's
+  `EntityModule.AddWorkbenchDefinition` does at load, and saves it as a normal item prefab with an
+  `EntityAuthoringDataBlock`, like the rings: `PromiseRingsKeepsakeBench` (Hearts, the bench you
+  build) and `PromiseRingsKeepsakeBench2`..`5` (Stars, Moons, Bows, Music Notes; nobody can craft
+  these, the window's arrows switch to them). Each has CoreLib's `ModCraftingAuthoring` (its 7
+  rings), `ModCraftingUISetting` (window title, e.g. "Heart Rings"),
+  `ModRefreshCraftingBuildingTitles` and `SupportsCoreLib`.
+- **Why not CoreLib's `WorkbenchDefinition`:** CoreLib 5.0.1 builds those benches but only
+  registers them with the game when some mod binds an item to its root workbench
+  (`InitializeModdedEntities` returns early otherwise), so the bench got no ObjectID: it couldn't be
+  crafted or spawned. The old `Workbenches/` assets are deleted by the setup script.
+- **Sprites:** a `SpriteAssetSkin` DataBlock `KeepsakeBenchSkin` targets CoreLib's own workbench
+  sprite and swaps its four views for ours (down, then side2 / up / side, the same order as
+  CoreLib's `WorkbenchRootSkin`), each with its bottom pixel on the tile. At load,
+  `PromiseRingsMod.SkinKeepsakeBenches` adds a `ModReskinCondition` pointing at it to each page
+  (in the Editor that component empties its own list). CoreLib's `EntityModule` (loaded in
+  `EarlyInit`) applies it when the bench is placed.
+- **Test mode:** `TestModeFreeCrafting` empties the bench's recipe, like the rings'.
 - **Name and tooltip:** a TextDataBlock `Items/PromiseRingsKeepsakeBench`, like the rings.
 - **Basic Workbench:** `Scripts/KeepsakeBenchRecipes.cs` (replaces `JewelryWorkbenchRecipes.cs`)
   is the same Harmony prefix on `InventoryConverter.Convert`, now adding the bench to

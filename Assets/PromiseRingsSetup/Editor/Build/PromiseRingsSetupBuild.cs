@@ -2,7 +2,7 @@
 //   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer" + CoreLib dependency,
 //                       rename Scripts~ -> Scripts, build the 35 ring prefabs,
 //                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip),
-//                       and the Keepsake Bench (CoreLib WorkbenchDefinition + sprite skin + text).
+//                       and the Keepsake Bench (one prefab per page from CoreLib's template + sprite skin + text).
 //   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
 // Run headless:
 //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit
@@ -13,6 +13,7 @@
 using System.IO;
 using System.Collections.Generic;
 using CoreLib.Submodule.Entity;
+using CoreLib.Submodule.Entity.Component;
 using CoreLib.Submodule.EquipmentSlot.Component;
 using Pug.Sprite;
 using PugMod;
@@ -112,7 +113,10 @@ namespace PromiseRingsSetup
         const long CoreLibWorkbenchSpriteLow = 2464823251674967291;
         const long CoreLibWorkbenchSpriteHigh = 1246935150965431416;
         const string BenchSkinName = "KeepsakeBenchSkin";
+        // Where the benches used to be defined (CoreLib WorkbenchDefinition), removed on setup.
         const string BenchDefinitionPath = ModDir + "/Workbenches/KeepsakeBench.asset";
+        // CoreLib's 1-tile workbench template (same one its EntityModule uses).
+        const string BenchTemplatePath = "Packages/ck.modding.corelib/CoreLib/Entity/Entity/TemplateWorkbenchEntity.prefab";
 
         // The game's 13 LanguageDataBlock addresses (low, high), copied from the SDK's
         // official Examples (Workbench/Data/TextDataBlock/Items/MyNewSword1.asset).
@@ -375,8 +379,8 @@ namespace PromiseRingsSetup
         }
 
         // ---- Keepsake Bench (milestone 8) -----------------------------------------------
-        // CoreLib's EntityModule builds the bench at load from a WorkbenchDefinition asset in our
-        // mod (its template workbench prefab + our icon, recipe, crafting list and sprite skin).
+        // One prefab per page, made from CoreLib's workbench template (see CreateBenchPrefabs),
+        // plus our sprite skin for the placed bench and the text.
 
         static void CreateKeepsakeBench()
         {
@@ -386,9 +390,10 @@ namespace PromiseRingsSetup
             var up = ImportArt($"{ModDir}/Art/KeepsakeBench_up.png", false);
             var side = ImportArt($"{ModDir}/Art/KeepsakeBench_side.png", false);
             var side2 = ImportArt($"{ModDir}/Art/KeepsakeBench_side2.png", false);
-            var skin = CreateBenchSkin((Texture2D)down, (Texture2D)up, (Texture2D)side, (Texture2D)side2);
-            CreateWorkbenchDefinition((Sprite)icon, skin);
-            CreateText("Items", BenchId, BenchTitle, BenchDescription);
+            // Hooked up to the bench when the game loads (PromiseRingsMod.SkinKeepsakeBenches).
+            CreateBenchSkin((Texture2D)down, (Texture2D)up, (Texture2D)side, (Texture2D)side2);
+            RemoveWorkbenchDefinitions();
+            CreateBenchPrefabs((Sprite)icon);
         }
 
         // Same import settings as the game's pixel art: 16 px per tile, no smoothing, no compression.
@@ -447,62 +452,128 @@ namespace PromiseRingsSetup
         // So the rings are split into one page per shape (7 colours = 2 windows), the way CoreLib
         // chains its own root workbench: page 1 (Hearts) is the bench you build and place; the
         // other pages are extra workbench items nobody can craft, listed in page 1's
-        // relatedWorkbenches, which the crafting window switches to with its arrows.
-        static void CreateWorkbenchDefinition(Sprite icon, SpriteAssetSkin skin)
+        // includeCraftedObjectsFromBuildings, which the crafting window switches to with its arrows.
+        //
+        // Each page is a normal item prefab + EntityAuthoringDataBlock, like the rings, made from
+        // CoreLib's workbench template exactly the way CoreLib's EntityModule.AddWorkbenchDefinition
+        // does it at load. (CoreLib 5.0.1 builds WorkbenchDefinition benches but never registers
+        // them with the game unless some mod binds an item to its root workbench, so they got no
+        // ObjectID: they couldn't be crafted or spawned.) CoreLib still finds these prefabs by
+        // their SupportsCoreLib component, for the page titles. The sprite skin
+        // (ModReskinCondition) is added when the game loads, in PromiseRingsMod.SkinKeepsakeBenches,
+        // because that component empties its own list in the Editor.
+        static void CreateBenchPrefabs(Sprite icon)
         {
-            var dir = Path.GetDirectoryName(BenchDefinitionPath).Replace('\\', '/');
-            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(ModDir, Path.GetFileName(dir));
+            var template = AssetDatabase.LoadAssetAtPath<GameObject>(BenchTemplatePath);
+            if (template == null) Fail($"Missing CoreLib's workbench template at {BenchTemplatePath}");
             int pages = Shapes.Length;
-
             var extraPages = new List<string>();
-            for (int page = pages - 1; page >= 0; page--)
+            for (int page = 1; page < pages; page++) extraPages.Add(BenchPageId(page));
+
+            for (int page = 0; page < pages; page++)
             {
                 var (shape, shapeTitle) = Shapes[page];
                 var id = BenchPageId(page);
-                var path = BenchPagePath(page);
-                var def = AssetDatabase.LoadAssetAtPath<WorkbenchDefinition>(path);
-                if (def == null)
+                var go = (GameObject)Object.Instantiate(template);
+                go.name = id;
+                GameObject prefab;
+                try
                 {
-                    def = ScriptableObject.CreateInstance<WorkbenchDefinition>();
-                    AssetDatabase.CreateAsset(def, path);
+                    // TemplateObject -> ObjectAuthoring (placeable building, CoreLib's workbench graphic)
+                    var templateObject = go.GetComponent<TemplateObject>();
+                    var obj = templateObject.Convert();
+                    Object.DestroyImmediate(templateObject);
+                    obj.objectName = id;
+                    obj.rarity = Rarity.Common; // white name
+
+                    var inv = go.GetComponent<InventoryItemAuthoring>();
+                    inv.icon = icon;
+                    inv.smallIcon = icon;
+                    inv.requiredObjectsToCraft = new List<InventoryItemAuthoring.CraftingObject>();
+                    if (page == 0)
+                        foreach (var (objectName, amount) in BenchRecipe)
+                            inv.requiredObjectsToCraft.Add(new InventoryItemAuthoring.CraftingObject { objectName = objectName, amount = amount });
+
+                    var loc = go.AddComponent<LocalizationAuthoring>();
+                    loc.termKey = id;
+
+                    // Every networked prefab needs its own ghost ID. Derived from the item name so it
+                    // stays the same each time the setup runs.
+                    SetGhostPrefabId(go, StableGuid(id));
+
+                    var crafting = go.AddComponent<ModCraftingAuthoring>();
+                    crafting.craftingType = CraftingType.Simple;
+                    crafting.canCraftObjects = new List<InventoryItemAuthoring.CraftingObject>();
+                    foreach (var (colour, _, _) in Colours)
+                        crafting.canCraftObjects.Add(new InventoryItemAuthoring.CraftingObject { objectName = ItemName(shape, colour), amount = 1 });
+                    crafting.includeCraftedObjectsFromBuildings = page == 0 ? new List<string>(extraPages) : new List<string>();
+
+                    // Each page shows its own window title ("Heart Rings").
+                    go.AddComponent<ModRefreshCraftingBuildingTitles>().refreshBuildingTitles = true;
+                    var titleKey = BenchTitleKey(id);
+                    var ui = go.AddComponent<ModCraftingUISetting>();
+                    int windows = (crafting.canCraftObjects.Count + 5) / 6;
+                    using (var so = new SerializedObject(ui))
+                    {
+                        var titles = so.FindProperty("titles");
+                        titles.arraySize = windows;
+                        for (int w = 0; w < windows; w++)
+                            titles.GetArrayElementAtIndex(w).FindPropertyRelative("mTerm").stringValue = "Items/" + titleKey;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                    }
+
+                    go.AddComponent<SupportsCoreLib>().bindToRootWorkbench = false;
+
+                    prefab = PrefabUtility.SaveAsPrefabAsset(go, PrefabPath(id), out bool ok);
+                    if (!ok || prefab == null) Fail($"SaveAsPrefabAsset failed for {id}");
                 }
-                def.workbenchType = WorkbenchType.Simple;
-                def.itemID = id;
-                def.rarity = Rarity.Common;               // white name
-                def.bigIcon = icon;
-                def.smallIcon = icon;
-                def.bindToRootWorkbench = false;
-                def.recipe = new List<InventoryItemAuthoring.CraftingObject>();
-                if (page == 0)
-                    foreach (var (objectName, amount) in BenchRecipe)
-                        def.recipe.Add(new InventoryItemAuthoring.CraftingObject { objectName = objectName, amount = amount });
-                def.canCraft = new List<InventoryItemAuthoring.CraftingObject>();
-                foreach (var (colour, _, _) in Colours)
-                    def.canCraft.Add(new InventoryItemAuthoring.CraftingObject { objectName = ItemName(shape, colour), amount = 1 });
-                def.relatedWorkbenches = page == 0 ? new List<string>(extraPages) : new List<string>();
-                def.refreshRelatedWorkbenchTitles = true; // each page shows its own shape's title
-                // Window title, e.g. "Heart Rings" (its own text entry, so the bench item keeps
-                // its name "Keepsake Bench").
-                var titleKey = id + "Title";
-                CreateText("Items", titleKey, $"{shapeTitle} Rings", BenchDescription);
-                int windows = (def.canCraft.Count + 5) / 6;
-                using (var so = new SerializedObject(def))
-                {
-                    ScriptableDataEditorUtility.SetDataBlock(so.FindProperty("assetRef"), skin);
-                    var titles = so.FindProperty("titles");
-                    titles.arraySize = windows;
-                    for (int w = 0; w < windows; w++)
-                        titles.GetArrayElementAtIndex(w).FindPropertyRelative("mTerm").stringValue = "Items/" + titleKey;
-                    so.ApplyModifiedPropertiesWithoutUndo();
-                }
-                EditorUtility.SetDirty(def);
-                if (page > 0)
-                {
-                    extraPages.Insert(0, id);
-                    CreateText("Items", id, BenchTitle, BenchDescription);
-                }
-                Log($"Wrote WorkbenchDefinition {path} ({id}, {def.canCraft.Count} {shape} rings)");
+                finally { Object.DestroyImmediate(go); }
+
+                CreateAuthoringDataBlock(prefab, id);
+                CreateText("Items", id, BenchTitle, BenchDescription);
+                CreateText("Items", BenchTitleKey(id), $"{shapeTitle} Rings", BenchDescription);
+                Log($"Wrote bench page {PrefabPath(id)} ({shape} rings)");
             }
+        }
+
+        static string BenchTitleKey(string id) => id + "Title";
+
+        static void SetGhostPrefabId(GameObject go, string prefabId)
+        {
+            foreach (var component in go.GetComponents<MonoBehaviour>())
+            {
+                if (component == null) continue;
+                using (var so = new SerializedObject(component))
+                {
+                    var prop = so.FindProperty("prefabId");
+                    if (prop == null || prop.propertyType != SerializedPropertyType.String) continue;
+                    prop.stringValue = prefabId;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    return;
+                }
+            }
+            Fail($"{go.name} has no GhostAuthoringComponent");
+        }
+
+        static string StableGuid(string name)
+        {
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+                return new System.Guid(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes("PromiseRings:" + name))).ToString("N");
+        }
+
+        // The benches used to be CoreLib WorkbenchDefinition assets; CoreLib would build a second,
+        // broken copy of each if they were left in the mod.
+        static void RemoveWorkbenchDefinitions()
+        {
+            for (int page = 0; page < Shapes.Length; page++)
+            {
+                var path = BenchPagePath(page);
+                if (AssetDatabase.LoadMainAssetAtPath(path) != null && AssetDatabase.DeleteAsset(path))
+                    Log($"Removed old {path}");
+            }
+            var dir = Path.GetDirectoryName(BenchDefinitionPath).Replace('\\', '/');
+            if (AssetDatabase.IsValidFolder(dir) && AssetDatabase.FindAssets("", new[] { dir }).Length == 0)
+                AssetDatabase.DeleteAsset(dir);
         }
 
         // Page 0 is the bench itself; later pages get a number. These IDs must never change once

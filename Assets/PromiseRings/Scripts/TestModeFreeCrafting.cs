@@ -3,8 +3,8 @@ using HarmonyLib;
 namespace PromiseRings
 {
     /// <summary>
-    /// TEST MODE only: every Promise Ring costs nothing to craft, so the rings can be made at
-    /// the Jewelry Workbench without gathering Heart Berries and Ancient Gemstones first.
+    /// TEST MODE only: every Promise Ring and the Keepsake Bench cost nothing to craft, so they
+    /// can be made without gathering Heart Berries, Ancient Gemstones, wood and copper first.
     ///
     /// The game copies an item's ingredients (<c>InventoryItemAuthoring.requiredObjectsToCraft</c>)
     /// into a new list on its database entry (<see cref="ObjectInfo"/>) in
@@ -22,7 +22,9 @@ namespace PromiseRings
         {
             if (!PromiseRingTeleport.TestMode) return;
             if (objectAuthoring == null || __result == null || __result.requiredObjectsToCraft == null) return;
-            if (System.Array.IndexOf(PromiseRingsMod.RingObjectNames, objectAuthoring.objectName) < 0) return;
+            var name = objectAuthoring.objectName;
+            if (name != PromiseRingsMod.KeepsakeBenchId &&
+                System.Array.IndexOf(PromiseRingsMod.RingObjectNames, name) < 0) return;
             __result.requiredObjectsToCraft.Clear();
         }
     }
