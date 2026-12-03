@@ -78,7 +78,12 @@ instead of 5 minutes, and the rings are free to craft (`TestModeFreeCrafting.cs`
   this ID, never a new item. Upload with the SDK's `PugModUploader/dist/win/PugModUploader.exe <config.json>`
   (what Unity's Steam Workshop tab runs; `FileId` = the ID above, Steam must be running) or in
   Unity (Mod SDK window, Steam Workshop tab, File ID field), from the mod built into the game's
-  Mods folder. Uploading publishes, so only when the user says to. The description comes from
+  Mods folder. Uploading publishes, so only when the user says to.
+- Workshop tags must include the **game version** (e.g. `1.3.1`, from the game's
+  `globalgamemanagers`): the game's `ModVersion.IsCompatible` (PugMod.Loader) matches tags against
+  `^(\d+)\.(\d+)\.(\d+)` and, without one, shows "A mod is not compatible with this version".
+  Unity adds it from `Assets/ModSDK/GameVersionRegistry.asset` `currentVersion`, which this project's
+  copy lacks, so add it by hand. Plus `Item`, `Script`, `Client`, `Server`. The description comes from
   `Assets/PromiseRings/description.txt` (Steam BBCode); the thumbnail is
   `tools/WorkshopPreview.png` (`python tools/make_workshop_preview.py <option>`).
 
