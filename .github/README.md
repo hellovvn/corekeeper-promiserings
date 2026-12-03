@@ -89,6 +89,12 @@ is on the Steam Workshop.
 | 8 | **Keepsake Bench**, the only place to craft the rings ([notes](../docs/MILESTONE-8.md)) | ✅ |
 | 9 | Silver-band art; five shapes in twelve gemstones (60 rings), each glowing and sparkling in its own colour | ✅ |
 
+**Ideas for later**
+
+- Recipes that match each ring's gemstone colour, so a Ruby ring needs something red, a
+  Sapphire ring something blue, and so on, instead of the same Ancient Gemstone for every ring.
+  Existing rings and saves wouldn't be affected; only the crafting cost would change.
+
 <details>
 <summary><b>🧪 Console commands for testing</b></summary>
 
