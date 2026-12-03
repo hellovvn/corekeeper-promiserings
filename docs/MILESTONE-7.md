@@ -12,7 +12,7 @@ to that player's partner. Right now any ring pairs with any other.
   "Alex's Pink Promise Ring" and the description says "Alex's ring, bonded to Sam", so a
   dropped ring can be handed back to the right person. An unbonded ring says "Not bonded yet".
   - Only one of you using it: "Use your rings together to bond them".
-  - Both using them but too far apart: "Partner not within 5 tiles".
+  - Both using them but too far apart: "Partner not within 5 tiles for bonding".
 - **A bonded ring only answers to its owner.** Using someone else's ring says
   "This ring is bonded to someone else". You can't swap rings.
 - **Teleport** goes only to your own partner, and only if they carry their matching ring
