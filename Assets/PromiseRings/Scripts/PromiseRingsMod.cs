@@ -19,13 +19,13 @@ namespace PromiseRings
     {
         public const string Version = "0.9.0";
 
-        // Every stone shape comes in every colour (30 rings). Must match the setup script
+        // Every stone shape comes in every colour (35 rings). Must match the setup script
         // (PromiseRingsSetup.Setup.ItemName) and the sprite names from
         // tools/make_ring_perspective.py --install.
         public static readonly string[] RingShapes = { "Heart", "Star", "Moon", "Bow", "Note" };
         // How each shape is written in the ring's name ("Pink Music Note Promise Ring").
         static readonly string[] RingShapeTitles = { "Heart", "Star", "Moon", "Bow", "Music Note" };
-        public static readonly string[] RingColours = { "Pink", "Blue", "Green", "Yellow", "Purple", "Teal" };
+        public static readonly string[] RingColours = { "Pink", "Blue", "Green", "Yellow", "Purple", "Teal", "Red" };
 
         // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarYellow.
         // Must never change once the mod is released: saves reference these names.

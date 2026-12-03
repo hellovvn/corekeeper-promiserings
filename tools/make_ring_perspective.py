@@ -104,6 +104,7 @@ BRIGHTS = {
     "yellow": pastel((250, 200, 40), (214, 150, 20), (255, 236, 150), (150, 96, 10)),
     "purple": pastel((160, 90, 230), (116, 56, 190), (214, 176, 255), (76, 30, 140)),
     "teal":   pastel((30, 190, 180), (16, 140, 140), (150, 236, 226), (10, 96, 100)),
+    "red":    pastel((228, 40, 52), (176, 20, 36), (255, 150, 150), (118, 10, 26)),
 }
 GEMS.update({"bright " + k: v for k, v in BRIGHTS.items()})
 
@@ -731,7 +732,7 @@ if __name__ == "__main__":
 #   <Item>Held.png  = held-in-hand / dropped sprite (same picture: no see-through pixels)
 RING_SHAPES = [("Heart", HEART8, 8), ("Star", STAR, 7), ("Moon", MOON_KEPT, 8),
                ("Bow", BOW, 8), ("Note", NOTE, 8)]
-RING_COLOURS = ["Pink", "Blue", "Green", "Yellow", "Purple", "Teal"]
+RING_COLOURS = ["Pink", "Blue", "Green", "Yellow", "Purple", "Teal", "Red"]
 
 
 def ring_item_name(shape, colour_name):

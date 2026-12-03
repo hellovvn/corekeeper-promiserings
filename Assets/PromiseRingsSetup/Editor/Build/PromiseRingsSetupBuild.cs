@@ -1,6 +1,6 @@
 // PromiseRings setup, phase 2: does the Editor clicking for you.
 //   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer" + CoreLib dependency,
-//                       rename Scripts~ -> Scripts, build the 30 ring prefabs,
+//                       rename Scripts~ -> Scripts, build the 35 ring prefabs,
 //                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip),
 //                       and the Keepsake Bench (CoreLib WorkbenchDefinition + sprite skin + text).
 //   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
@@ -26,7 +26,7 @@ namespace PromiseRingsSetup
         const string ModName = "PromiseRings";
         const string ModDir = "Assets/" + ModName;
         const string DataDir = ModDir + "/Data";
-        // The rings: every stone shape in every colour (30 items). Internal names must match
+        // The rings: every stone shape in every colour (35 items). Internal names must match
         // PromiseRingsMod.RingObjectName and the sprite file names from
         // tools/make_ring_perspective.py --install, and must never change once people have
         // them in saves (from the Workshop release on). Each has its own icon, prefab and text.
@@ -47,6 +47,7 @@ namespace PromiseRingsSetup
             ("Yellow", Rarity.Legendary, new Color(1f, 0.88f, 0.5f)),
             ("Purple", Rarity.Epic, new Color(0.8f, 0.64f, 1f)),
             ("Teal", Rarity.Rare, new Color(0.4f, 1f, 0.78f)),
+            ("Red", Rarity.Legendary, new Color(1f, 0.5f, 0.5f)),
         };
 
         static string ItemName(string shape, string colour) => $"PromiseRing{shape}{colour}";
@@ -442,23 +443,20 @@ namespace PromiseRingsSetup
 
         // A crafting window holds 6 recipes and the game shows at most 3 windows (18 recipes);
         // more makes it log an error with a stack trace on every open (laggy) and hide the rest.
-        // So the 30 rings are split over pages, the way CoreLib chains its own root workbench:
-        // page 1 is the bench you build and place; the next pages are extra workbench items
-        // nobody can craft, listed in page 1's relatedWorkbenches, which the crafting window
-        // switches to with its arrows. Page 1 = Heart, Star, Moon; page 2 = Bow, Note.
-        const int RecipesPerPage = 18;
-
+        // So the rings are split into one page per shape (7 colours = 2 windows), the way CoreLib
+        // chains its own root workbench: page 1 (Hearts) is the bench you build and place; the
+        // other pages are extra workbench items nobody can craft, listed in page 1's
+        // relatedWorkbenches, which the crafting window switches to with its arrows.
         static void CreateWorkbenchDefinition(Sprite icon, SpriteAssetSkin skin)
         {
             var dir = Path.GetDirectoryName(BenchDefinitionPath).Replace('\\', '/');
             if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(ModDir, Path.GetFileName(dir));
-            var rings = new List<string>();
-            foreach (var (item, _, _, _) in Items) rings.Add(item);
-            int pages = (rings.Count + RecipesPerPage - 1) / RecipesPerPage;
+            int pages = Shapes.Length;
 
             var extraPages = new List<string>();
             for (int page = pages - 1; page >= 0; page--)
             {
+                var (shape, shapeTitle) = Shapes[page];
                 var id = BenchPageId(page);
                 var path = BenchPagePath(page);
                 var def = AssetDatabase.LoadAssetAtPath<WorkbenchDefinition>(path);
@@ -478,20 +476,22 @@ namespace PromiseRingsSetup
                     foreach (var (objectName, amount) in BenchRecipe)
                         def.recipe.Add(new InventoryItemAuthoring.CraftingObject { objectName = objectName, amount = amount });
                 def.canCraft = new List<InventoryItemAuthoring.CraftingObject>();
-                int first = page * RecipesPerPage;
-                for (int i = first; i < rings.Count && i < first + RecipesPerPage; i++)
-                    def.canCraft.Add(new InventoryItemAuthoring.CraftingObject { objectName = rings[i], amount = 1 });
+                foreach (var (colour, _, _) in Colours)
+                    def.canCraft.Add(new InventoryItemAuthoring.CraftingObject { objectName = ItemName(shape, colour), amount = 1 });
                 def.relatedWorkbenches = page == 0 ? new List<string>(extraPages) : new List<string>();
-                def.refreshRelatedWorkbenchTitles = false;
+                def.refreshRelatedWorkbenchTitles = true; // each page shows its own shape's title
+                // Window title, e.g. "Heart Rings" (its own text entry, so the bench item keeps
+                // its name "Keepsake Bench").
+                var titleKey = id + "Title";
+                CreateText("Items", titleKey, $"{shapeTitle} Rings", BenchDescription);
                 int windows = (def.canCraft.Count + 5) / 6;
                 using (var so = new SerializedObject(def))
                 {
                     ScriptableDataEditorUtility.SetDataBlock(so.FindProperty("assetRef"), skin);
-                    // Every crafting window's title = the bench's name.
                     var titles = so.FindProperty("titles");
                     titles.arraySize = windows;
                     for (int w = 0; w < windows; w++)
-                        titles.GetArrayElementAtIndex(w).FindPropertyRelative("mTerm").stringValue = "Items/" + BenchId;
+                        titles.GetArrayElementAtIndex(w).FindPropertyRelative("mTerm").stringValue = "Items/" + titleKey;
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
                 EditorUtility.SetDirty(def);
@@ -500,7 +500,7 @@ namespace PromiseRingsSetup
                     extraPages.Insert(0, id);
                     CreateText("Items", id, BenchTitle, BenchDescription);
                 }
-                Log($"Wrote WorkbenchDefinition {path} ({id}, {def.canCraft.Count} rings)");
+                Log($"Wrote WorkbenchDefinition {path} ({id}, {def.canCraft.Count} {shape} rings)");
             }
         }
 

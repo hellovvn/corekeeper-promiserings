@@ -28,6 +28,7 @@ namespace PromiseRings
             new Color(0f, 0f, 0f, 0f),         // Yellow: the game's gold
             new Color(0.72f, 0.48f, 1f, 1f),   // Purple
             new Color(0.32f, 0.92f, 0.82f, 1f), // Teal
+            new Color(1f, 0.25f, 0.28f, 1f),   // Red
         };
 
         // Dropped-item visuals currently showing a ring (Unity instance IDs).
