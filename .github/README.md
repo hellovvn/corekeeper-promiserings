@@ -28,13 +28,13 @@ to each other.
 
 ## ✨ Features
 
-|   |   |
-|---|---|
-| 💞 **Bonded pairs** | Two players use their rings at the same time, within 5 tiles, and the rings remember each other, for good. Each ring is named after both of you, e.g. *"Alex's Rose Quartz Heart Promise Ring, bonded to Sam"*. |
-| 🌀 **Teleport to your partner** | Hold your ring and right-click: you're carried to the side of whoever wears its match, wherever they are in the world. 5-minute cooldown, shown on the hotbar. |
-| 💗 **Sweethearts buff** | While you're both carrying your bonded rings within 10 tiles of each other, you both slowly heal, with a buff icon to show it. |
-| ✨ **Little touches** | Pink hearts and a chime when you leave and land. The held ring glows softly in its stone's colour, and a dropped ring gets a beam of light tinted to match. |
-| 🪑 **Keepsake Bench** | A small bench of its own, where all the rings are made. |
+<table>
+<tr><td>💞 <b>Bonded pairs</b></td><td>Two players use their rings at the same time, within 5 tiles, and the rings remember each other, for good. Each ring is named after both of you, e.g. <i>"Alex's Rose Quartz Heart Promise Ring, bonded to Sam"</i>.</td></tr>
+<tr><td>🌀 <b>Teleport to your partner</b></td><td>Hold your ring and right-click: you're carried to the side of whoever wears its match, wherever they are in the world. 5-minute cooldown, shown on the hotbar.</td></tr>
+<tr><td>💗 <b>Sweethearts buff</b></td><td>While you're both carrying your bonded rings within 10 tiles of each other, you both slowly heal, with a buff icon to show it.</td></tr>
+<tr><td>✨ <b>Little touches</b></td><td>Pink hearts and a chime when you leave and land. The held ring glows softly in its stone's colour, and a dropped ring gets a beam of light tinted to match.</td></tr>
+<tr><td>🪑 <b>Keepsake Bench</b></td><td>A small bench of its own, where all the rings are made.</td></tr>
+</table>
 
 ## 📦 Install
 
