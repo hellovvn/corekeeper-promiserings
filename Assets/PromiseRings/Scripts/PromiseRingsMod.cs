@@ -1,6 +1,7 @@
 using System.Linq;
 using CoreLib;
 using CoreLib.Submodule.Entity;
+using CoreLib.Submodule.Entity.Component;
 using CoreLib.Submodule.EquipmentSlot;
 using PugMod;
 using UnityEngine;
@@ -89,6 +90,31 @@ namespace PromiseRings
             if (PromiseRingTeleport.TestMode) MakeKeepsakeBenchFree();
             CoreLibMod.LoadSubmodule(typeof(EntityModule));
             Debug.Log("[PromiseRings] Loaded CoreLib entity module (Keepsake Bench)");
+            RegisterKeepsakeBenches();
+        }
+
+        // CoreLib 5.0.1 builds our workbenches (EntityModule.AddWorkbenchDefinition) but only
+        // registers them with the game when some mod binds an entity to CoreLib's root workbench
+        // (InitializeModdedEntities returns before RegisterAuthoringGameObject otherwise). Without
+        // that, the bench has no ObjectID: it can't be crafted or spawned. So register our own
+        // bench pages here, unless CoreLib already did (it registers all of them in that case).
+        // The module builds them synchronously inside LoadSubmodule, as hidden copies of its
+        // template prefab, which Resources.FindObjectsOfTypeAll finds.
+        static void RegisterKeepsakeBenches()
+        {
+            var all = Resources.FindObjectsOfTypeAll<SupportsCoreLib>();
+            if (all.Any(s => s.bindToRootWorkbench))
+            {
+                Debug.Log("[PromiseRings] CoreLib registers the workbenches itself");
+                return;
+            }
+            foreach (var s in all)
+            {
+                var authoring = s.GetComponent<ObjectAuthoring>();
+                if (authoring == null || authoring.objectName == null || !authoring.objectName.StartsWith(KeepsakeBenchId)) continue;
+                API.Authoring.RegisterAuthoringGameObject(s.gameObject);
+                Debug.Log($"[PromiseRings] Registered workbench {authoring.objectName}");
+            }
         }
 
         // Test mode: crafting the Keepsake Bench costs nothing (empty ingredient list).

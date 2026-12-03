@@ -102,9 +102,8 @@ namespace PromiseRings
                 if (!particleDefaults.ContainsKey(key)) particleDefaults[key] = main.startColor;
                 if (colour.HasValue)
                 {
-                    // Keep each system's own transparency, swap the colour.
-                    var c = colour.Value;
-                    c.a = particleDefaults[key].color.a;
+                    // Keep each system's own brightness and transparency, swap the hue.
+                    var c = SameBrightness(colour.Value, particleDefaults[key].color);
                     main.startColor = new ParticleSystem.MinMaxGradient(c);
                 }
                 else main.startColor = particleDefaults[key];
@@ -115,12 +114,21 @@ namespace PromiseRings
                 if (!spriteDefaults.ContainsKey(key)) spriteDefaults[key] = sr.color;
                 if (colour.HasValue)
                 {
-                    var c = colour.Value;
-                    c.a = spriteDefaults[key].a;
-                    sr.color = c;
+                    sr.color = SameBrightness(colour.Value, spriteDefaults[key]);
                 }
                 else sr.color = spriteDefaults[key];
             }
+        }
+
+        // The beam is drawn additively and the game's gold is very dark (about 0.08, 0.055, 0),
+        // so a full-strength tint is far too bright. Scale the tint so its strongest channel
+        // matches the original's, and keep the original alpha.
+        static Color SameBrightness(Color tint, Color original)
+        {
+            float target = Mathf.Max(original.r, Mathf.Max(original.g, original.b));
+            float current = Mathf.Max(tint.r, Mathf.Max(tint.g, tint.b));
+            float scale = current > 0f ? target / current : 0f;
+            return new Color(tint.r * scale, tint.g * scale, tint.b * scale, original.a);
         }
 
         // Once, for tuning: what the Legendary effect is made of.
