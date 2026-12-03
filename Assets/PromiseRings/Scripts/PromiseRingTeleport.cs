@@ -36,7 +36,8 @@ namespace PromiseRings
         public const bool TestMode = true;
 
         // Closer than this (in tiles) counts as "already together": no teleport, no cooldown.
-        public const float AlreadyTogetherTiles = 2f;
+        // Same as the Sweethearts range, so the ring only works once you're out of healing range.
+        public const float AlreadyTogetherTiles = Sweethearts.RangeTiles;
 
         // How often (seconds) a player is told "no partner" while holding right-click.
         const double NoPartnerMessageInterval = 2.0;
@@ -434,7 +435,7 @@ namespace PromiseRings
                         Say("Your partner isn't wearing their ring");
                         break;
                     case PromiseRingTeleportRpc.Result.AlreadyTogether:
-                        Say($"Already next to {msg.partnerName}");
+                        Say($"Already close to {msg.partnerName}");
                         break;
                     case PromiseRingTeleportRpc.Result.BondWaiting:
                         Say("Use your rings together to bond them");
