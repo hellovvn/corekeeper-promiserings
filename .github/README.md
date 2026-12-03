@@ -1,49 +1,124 @@
-# Promise Rings: a Core Keeper mod
+<div align="center">
 
-A matching pair of rings for two co-op players. Bond your rings together in person, then
-hold yours and use it to be carried to the side of whoever wears its match, and get a small
-**Sweethearts** buff while you're close to each other. Every ring comes in five stone
-shapes (heart, star, moon, bow, music note) and twelve gemstone colours.
+# 💍 Promise Rings
 
-<img src="../tools/PromiseRings_icons_8x.png" width="424" alt="All 60 Promise Ring icons: five stone shapes in rose quartz, sapphire, emerald, citrine, amethyst, turquoise, ruby, tanzanite, onyx, pearl, diamond and fire opal">
+**A Core Keeper mod for two co-op players who'd rather not be apart.**
 
+Craft a pair of matching rings, bond them together, and you can always find your way back
+to each other.
+
+![Core Keeper mod](https://img.shields.io/badge/Core%20Keeper-mod-c9813b)
+![Requires CoreLib](https://img.shields.io/badge/requires-CoreLib%205.0.1%2B-8a5cf6)
+![Multiplayer](https://img.shields.io/badge/multiplayer-required%20for%20all%20players-e05297)
+![Status](https://img.shields.io/badge/status-in%20development-lightgrey)
+
+<img src="../tools/PromiseRings_icons_8x.png" width="560" alt="All 60 Promise Ring icons: five stone shapes in ruby, fire opal, citrine, rose quartz, pearl, diamond, emerald, turquoise, sapphire, amethyst, tanzanite and onyx">
+
+*60 rings: five stone shapes × twelve gemstones, each set on a silver band.*
+
+</div>
+
+> [!NOTE]
 > Fan-made mod, not affiliated with Pugstorm. This repo contains only the mod's own files.
-> It does **not** include the Core Keeper Mod SDK or any game files. You get those yourself
-> (see *Building*).
+> It does **not** include the Core Keeper Mod SDK or any game files (see
+> [Building from source](#-building-from-source)).
 
-## Status
+---
 
-| Milestone | What | Status |
-|---|---|---|
-| 1 | **Promise Ring** items: icons, name, tooltip, soft coloured light while held | ✅ done |
-| 2 | Crafting recipe per colour: 5 Heart Berry + 1 Ancient Gemstone (made at the Keepsake Bench since milestone 8) | ✅ done |
-| 3 | Hold + right-click to use, per-player 5-minute cooldown | ✅ done |
-| 4 | Host-authoritative teleport to the nearest player carrying a ring | ✅ done |
-| 5 | Pink hearts + a sound when you leave and land | ✅ done |
-| 6 | Sweethearts buff: both slowly heal while within 10 tiles, with a buff-bar icon | ✅ done |
-| 7 | Bonded pairs: bond two rings in person; each ring answers only to its owner and leads only to their partner ([notes](../docs/MILESTONE-7.md)) | ✅ done |
-| 8 | **Keepsake Bench**: a placeable bench of its own, the only place to craft the rings; built at the Basic Workbench from 8 Wood + 3 Copper Bar + 5 Fiber ([notes](../docs/MILESTONE-8.md)) | ✅ done |
-| 9 | New silver-band art; five stone shapes in twelve gemstone colours (60 rings), each glowing its own colour and sparkling in it when dropped | ✅ done |
+## ✨ Features
 
-For quick testing you can also spawn the rings with the game's console:
-`spawnByName PromiseRing<Shape><Colour> 1`, e.g. `spawnByName PromiseRingStarCitrine 1`, and
-the bench with `spawnByName PromiseRingsKeepsakeBench 1`.
-Shapes: `Heart`, `Star`, `Moon`, `Bow`, `Note`; colours: `Ruby`, `FireOpal`,
-`Citrine`, `RoseQuartz`, `Pearl`, `Diamond`, `Emerald`, `Turquoise`, `Sapphire`, `Amethyst`,
-`Tanzanite`, `Onyx`. While the mod is in development (test mode) the rings and the bench are
-also free to craft.
+|   |   |
+|---|---|
+| 💞 **Bonded pairs** | Two players use their rings at the same time, within 5 tiles, and the rings remember each other, for good. Each ring is named after both of you, e.g. *"Alex's Rose Quartz Heart Promise Ring, bonded to Sam"*. |
+| 🌀 **Teleport to your partner** | Hold your ring and right-click: you're carried to the side of whoever wears its match, wherever they are in the world. 5-minute cooldown, shown on the hotbar. |
+| 💗 **Sweethearts buff** | While you're both carrying your bonded rings within 10 tiles of each other, you both slowly heal, with a buff icon to show it. |
+| ✨ **Little touches** | Pink hearts and a chime when you leave and land. The held ring glows softly in its stone's colour, and a dropped ring gets a beam of light tinted to match. |
+| 🪑 **Keepsake Bench** | A small bench of its own, where all the rings are made. |
 
-The mod is marked **required for multiplayer**: everyone in the world needs it.
-It needs **[CoreLib](https://github.com/CoreKeeperMods/CoreLib) 5.0.1+**, installed from the
-in-game Mods menu (mod.io).
+## 💍 How to use it
 
-## Building
+1. **Build a Keepsake Bench** at the Basic Workbench: 8 Wood, 3 Copper Bar, 5 Fiber.
+2. **Craft two rings** at the bench, one for each of you. Each costs 5 Heart Berry and
+   1 Ancient Gemstone. Pick any shape and colour; they don't have to match.
+3. **Bond them.** Stand within 5 tiles of each other, both select your ring on the hotbar,
+   and right-click at the same time.
+4. **Use it to find each other.** When your partner is more than 10 tiles away, hold your ring
+   and right-click to teleport to them. If you're already close, it just tells you so and
+   doesn't use the cooldown.
 
-Requirements: Core Keeper (Steam), **Unity 6000.0.59f2** with **Linux Build Support (Mono)**,
-and Git.
+Your partner doesn't have to hold their ring; it only needs to be somewhere in their
+inventory. A bonded ring only works for the player it was bonded to.
+
+> [!IMPORTANT]
+> Everyone in the world needs the mod, plus **[CoreLib](https://github.com/CoreKeeperMods/CoreLib) 5.0.1+**,
+> which you can install from Core Keeper's in-game **Mods** menu (mod.io).
+
+## 🎨 The rings
+
+<div align="center">
+<img src="../tools/KeepsakeBench_preview_8x.png" width="560" alt="The Keepsake Bench from each side: a small wooden bench with a red cloth and golden trim">
+
+*The Keepsake Bench. Its crafting window has one page per shape.*
+</div>
+
+| Shapes | Gemstones |
+|---|---|
+| Heart · Star · Moon · Bow · Music Note | Ruby · Fire Opal · Citrine · Rose Quartz · Pearl · Diamond · Emerald · Turquoise · Sapphire · Amethyst · Tanzanite · Onyx |
+
+Any ring can bond with any other, so you can each pick your own.
+Rings are Epic, so their names show in pink and they can be thrown away like any other item.
+
+## 🗺️ Roadmap
+
+The mod isn't on the Workshop yet. It's being built in milestones, each one tested in game.
+
+| # | Milestone | |
+|:-:|---|:-:|
+| 1 | **Promise Ring** items: icons, name, tooltip, soft coloured light while held | ✅ |
+| 2 | A crafting recipe for every ring | ✅ |
+| 3 | Hold + right-click to use, per-player 5-minute cooldown | ✅ |
+| 4 | Teleport to your partner (decided by the host) | ✅ |
+| 5 | Hearts and a sound when you leave and land | ✅ |
+| 6 | **Sweethearts** buff: heal slowly together, with a buff-bar icon ([notes](../docs/MILESTONE-6.md)) | ✅ |
+| 7 | **Bonded pairs**: each ring answers only to its owner and leads only to their partner ([notes](../docs/MILESTONE-7.md)) | ✅ |
+| 8 | **Keepsake Bench**, the only place to craft the rings ([notes](../docs/MILESTONE-8.md)) | ✅ |
+| 9 | Silver-band art; five shapes in twelve gemstones (60 rings), each glowing and sparkling in its own colour | ✅ |
+
+<details>
+<summary><b>🧪 Console commands for testing</b></summary>
+
+<br>
+
+Spawn a ring with `spawnByName PromiseRing<Shape><Colour> 1`, e.g.
+
+```
+spawnByName PromiseRingStarCitrine 1
+spawnByName PromiseRingsKeepsakeBench 1
+```
+
+- Shapes: `Heart`, `Star`, `Moon`, `Bow`, `Note`
+- Colours: `Ruby`, `FireOpal`, `Citrine`, `RoseQuartz`, `Pearl`, `Diamond`, `Emerald`,
+  `Turquoise`, `Sapphire`, `Amethyst`, `Tanzanite`, `Onyx`
+
+While the mod is in development (**test mode**), the rings and the bench are free to craft,
+the cooldown is 10 seconds, and a dropped ring counts as your partner, so you can try
+everything alone. The full in-game checklist is in [docs/TESTING.md](../docs/TESTING.md).
+
+</details>
+
+---
+
+## 🔨 Building from source
+
+<details>
+<summary><b>Requirements and setup</b></summary>
+
+<br>
+
+You need Core Keeper (Steam), **Unity 6000.0.59f2** with **Linux Build Support (Mono)**, and Git.
 
 The mod lives *inside* the official [Core Keeper Mod SDK](https://github.com/Pugstorm/CoreKeeperModSDK)
-Unity project. This repo's files are laid over an SDK checkout. The SDK keeps its own git
+Unity project: this repo's files are laid over an SDK checkout. The SDK keeps its own git
 history in `.git-sdk`, so the two don't mix:
 
 ```powershell
@@ -64,8 +139,14 @@ downloads it with git on the next start.
 "ck.modding.corelib": "https://github.com/CoreKeeperMods/CoreLib.git?path=/Package#5.0.1",
 ```
 
-Then build headless (no Editor clicking needed; Unity must be closed and signed in to a
-licence):
+</details>
+
+<details>
+<summary><b>Build and install (headless, no Editor clicking)</b></summary>
+
+<br>
+
+Unity must be closed and signed in to a licence.
 
 ```powershell
 $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
@@ -79,15 +160,19 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
 ```
 
 `PromiseRingsSetup.Setup.CreateAndBuild` does steps 2 and 3 in one go, with the editor tests in
-between ([docs/TESTING.md](../docs/TESTING.md), which also has the in-game checklist).
+between ([docs/TESTING.md](../docs/TESTING.md)).
 
-Set `CK_GAME_PATH` if Core Keeper isn't in the default Steam folder. Restart the game after
-installing; mods are only loaded at startup.
+- Set `CK_GAME_PATH` if Core Keeper isn't in the default Steam folder.
+- Restart the game after installing; mods are only loaded at startup.
+- Pull SDK updates with `git --git-dir=.git-sdk --work-tree=. pull` (add `--unshallow` the
+  first time if the clone was shallow).
 
-Pull SDK updates with `git --git-dir=.git-sdk --work-tree=. pull` (add `--unshallow` the
-first time if the clone was shallow).
+</details>
 
-## Layout
+<details>
+<summary><b>Project layout</b></summary>
+
+<br>
 
 ```
 Assets/PromiseRings/        the mod (everything that ships)
@@ -98,44 +183,38 @@ Assets/PromiseRings/        the mod (everything that ships)
   Scripts/                  C# (shipped as source; the game compiles it at load)
   PromiseRings.asset        mod build settings
 Assets/PromiseRingsSetup/   editor-only automation used by the commands above (never ships)
-docs/                       per-milestone notes
+docs/                       per-milestone notes and the testing checklist
 tools/                      sprite generators (pure-stdlib Python) and .NET DLL inspectors
 ```
 
-## Design notes
+Icons are generated by `python tools/make_ring_perspective.py --install` (all 60 rings) and
+`python tools/make_keepsake_bench.py --install` (the bench).
+
+</details>
+
+<details>
+<summary><b>How it works under the hood</b></summary>
+
+<br>
 
 - **60 items, one per shape and colour:** "<Colour> <Shape> Promise Ring", e.g. "Citrine
-  Star Promise Ring" (`PromiseRingStarCitrine`). The colours are named after gemstones. Every ring is Epic, so the name shows in pink (Legendary items can't be trashed). Dropped rings get the game's Legendary beam and chime, tinted in the ring's colour. A recipe makes one kind
-  of item, so each ring has its own recipe. Any ring can bond with any other.
-- **Bonded pairs:** two players bond their rings by using them at the same time, within 5
-  tiles. The bond and both names ("Alex's Rose Quartz Heart Promise Ring, bonded to Sam") are stored on the ring item
-  in the game's per-item extra data, the same place a pet keeps its name, so they're saved
-  with the world. A bonded ring only works for its owner. Details:
-  [docs/MILESTONE-7.md](../docs/MILESTONE-7.md).
-- **Keepsake Bench:** each ring lists its ingredients on its prefab. The rings are crafted
-  only at the mod's own Keepsake Bench (`PromiseRingsKeepsakeBench`, 1 tile). The setup script
-  builds it from CoreLib's workbench template as a normal item prefab, like the rings. A crafting
-  screen fits 18 recipes, so the 60 rings get one page per shape (Hearts, Stars, Moons, Bows,
-  Music Notes) that the window's arrows switch between. A small Harmony patch
-  (`Scripts/KeepsakeBenchRecipes.cs`) adds the bench to the Basic Workbench's recipe list just
-  before the game reads it. While TestMode is on, the bench costs nothing. Details:
-  [docs/MILESTONE-8.md](../docs/MILESTONE-8.md).
-- **Held item, not worn:** select it on the hotbar and use it (right-click). The rings
-  get their own object type and equipment slot through CoreLib's EquipmentSlot module
-  (`ModObjectTypeAuthoring` on the prefabs, `Scripts/PromiseRingSlot.cs`), the same
-  mechanism modded tools use, which runs in the game's own equipment system on client and
-  host. The 5-minute rest is the game's own per-player item cooldown, so the hotbar shows
-  the usual cooldown sweep. Details: [docs/MILESTONE-3.md](../docs/MILESTONE-3.md).
-- **Glow:** the held light is the game's `LightSourceAuthoring` "glows when held in hand",
-  in a soft version of each ring's stone colour. Its intensity is rounded and used as the
-  light radius in tiles (currently 3). Other glow accessories can override it. The sprites
-  have no drawn aura or see-through pixels, because the game draws held items without
-  partial transparency.
-- **Your partner only needs their bonded ring somewhere in their inventory** to be
-  teleported to. The ring only teleports you when they're more than 10 tiles away (the
-  Sweethearts range); closer, it says "Already close to your partner" and uses no cooldown. Sweethearts applies when both carry their bonded rings and are within
-  ~10 tiles.
+  Star Promise Ring" (`PromiseRingStarCitrine`). Every ring is Epic (Legendary items can't
+  be trashed). Dropped rings get the game's Legendary beam and chime, tinted in the ring's
+  colour. A recipe makes one kind of item, so each ring has its own recipe.
+- **Bonded pairs:** the bond and both names are stored on the ring item in the game's
+  per-item extra data, the same place a pet keeps its name, so they're saved with the
+  world. Details: [docs/MILESTONE-7.md](../docs/MILESTONE-7.md).
+- **Keepsake Bench:** the setup script builds it from CoreLib's workbench template as a
+  normal item prefab. A crafting screen fits 18 recipes, so the 60 rings get one page per
+  shape that the window's arrows switch between. A small Harmony patch
+  (`Scripts/KeepsakeBenchRecipes.cs`) adds the bench to the Basic Workbench's recipe list
+  just before the game reads it. Details: [docs/MILESTONE-8.md](../docs/MILESTONE-8.md).
+- **Held item, not worn:** the rings get their own object type and equipment slot through
+  CoreLib's EquipmentSlot module (`Scripts/PromiseRingSlot.cs`), the same mechanism modded
+  tools use. The 5-minute rest is the game's own per-player item cooldown, so the hotbar
+  shows the usual cooldown sweep. Details: [docs/MILESTONE-3.md](../docs/MILESTONE-3.md).
+- **Glow:** the game's "glows when held in hand" light, in a soft version of each stone's
+  colour, with a radius of 3 tiles. Other glow accessories can override it. The sprites
+  have no drawn aura, because the game draws held items without partial transparency.
 
-Icons are generated by `tools/make_ring_perspective.py` (silver band, seen at an angle);
-`python tools/make_ring_perspective.py --install` re-exports all 60.
-The Keepsake Bench sprites come from `python tools/make_keepsake_bench.py --install` (design 6F).
+</details>
