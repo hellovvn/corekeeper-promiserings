@@ -555,29 +555,29 @@ MonoBehaviour:
   showLoopEffectOnOutputSlot: 0
   allInventoryIsForSingleCraft: 0
   canCraftObjects:
-  - objectName: PromiseRingBowRoseQuartz
+  - objectName: PromiseRingBowRuby
     amount: 1
-  - objectName: PromiseRingBowSapphire
-    amount: 1
-  - objectName: PromiseRingBowEmerald
+  - objectName: PromiseRingBowFireOpal
     amount: 1
   - objectName: PromiseRingBowCitrine
     amount: 1
-  - objectName: PromiseRingBowAmethyst
-    amount: 1
-  - objectName: PromiseRingBowTurquoise
-    amount: 1
-  - objectName: PromiseRingBowRuby
-    amount: 1
-  - objectName: PromiseRingBowTanzanite
-    amount: 1
-  - objectName: PromiseRingBowOnyx
+  - objectName: PromiseRingBowRoseQuartz
     amount: 1
   - objectName: PromiseRingBowPearl
     amount: 1
   - objectName: PromiseRingBowDiamond
     amount: 1
-  - objectName: PromiseRingBowFireOpal
+  - objectName: PromiseRingBowEmerald
+    amount: 1
+  - objectName: PromiseRingBowTurquoise
+    amount: 1
+  - objectName: PromiseRingBowSapphire
+    amount: 1
+  - objectName: PromiseRingBowAmethyst
+    amount: 1
+  - objectName: PromiseRingBowTanzanite
+    amount: 1
+  - objectName: PromiseRingBowOnyx
     amount: 1
   includeCraftedObjectsFromBuildings: []
   extractableType: 0

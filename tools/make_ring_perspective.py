@@ -736,19 +736,19 @@ RING_SHAPES = [("Heart", HEART8, 8), ("Star", STAR, 7), ("Moon", MOON_KEPT, 8),
 # Keys are the colour part of the item IDs (PromiseRing<Shape><Colour>); same order as
 # PromiseRingsMod.RingColours and the setup script's Colours.
 RING_PALETTES = {
-    "RoseQuartz": BRIGHTS["pink"],
-    "Sapphire":   pastel((40, 110, 240), (24, 70, 196), (150, 196, 255), (14, 40, 140)),
-    "Emerald":    pastel((20, 180, 100), (10, 134, 72), (130, 236, 170), (6, 90, 48)),
-    "Citrine":    pastel((255, 186, 30), (220, 136, 12), (255, 228, 140), (150, 84, 6)),
-    "Amethyst":   pastel((136, 60, 210), (96, 34, 168), (196, 150, 255), (60, 16, 120)),
-    "Turquoise":  pastel((40, 214, 210), (20, 166, 170), (160, 250, 244), (10, 110, 118)),
     "Ruby":       pastel((210, 20, 60), (160, 10, 44), (255, 120, 140), (100, 4, 28)),
-    "Tanzanite":  pastel((176, 162, 248), (138, 124, 218), (224, 216, 255), (90, 78, 172)),
-    "Onyx":       pastel((96, 92, 116), (62, 58, 78), (200, 198, 224), (34, 31, 44)),
+    "FireOpal":   pastel((255, 140, 30), (224, 96, 16), (255, 210, 150), (156, 62, 8)),
+    "Citrine":    pastel((255, 186, 30), (220, 136, 12), (255, 228, 140), (150, 84, 6)),
+    "RoseQuartz": BRIGHTS["pink"],
     # Iridescent: lavender shade, bluish deep shade
     "Pearl":      pastel((246, 240, 236), (208, 198, 228), (255, 255, 255), (150, 168, 198)),
     "Diamond":    pastel((210, 240, 255), (140, 206, 240), (255, 255, 255), (90, 150, 200)),
-    "FireOpal":   pastel((255, 140, 30), (224, 96, 16), (255, 210, 150), (156, 62, 8)),
+    "Emerald":    pastel((20, 180, 100), (10, 134, 72), (130, 236, 170), (6, 90, 48)),
+    "Turquoise":  pastel((40, 214, 210), (20, 166, 170), (160, 250, 244), (10, 110, 118)),
+    "Sapphire":   pastel((40, 110, 240), (24, 70, 196), (150, 196, 255), (14, 40, 140)),
+    "Amethyst":   pastel((136, 60, 210), (96, 34, 168), (196, 150, 255), (60, 16, 120)),
+    "Tanzanite":  pastel((176, 162, 248), (138, 124, 218), (224, 216, 255), (90, 78, 172)),
+    "Onyx":       pastel((96, 92, 116), (62, 58, 78), (200, 198, 224), (34, 31, 44)),
 }
 GEMS.update({"ring " + k: v for k, v in RING_PALETTES.items()})
 RING_COLOURS = list(RING_PALETTES)

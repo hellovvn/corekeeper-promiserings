@@ -25,18 +25,18 @@ namespace PromiseRings
         // strongest channel sets the brightness (1 = as bright as the game's gold beam).
         public static readonly Color[] Tints =
         {
-            new Color(1f, 0.08f, 0.5f, 1f),    // Rose Quartz
-            new Color(0.03f, 0.25f, 1f, 1f),   // Sapphire
-            new Color(0.03f, 1f, 0.4f, 1f),    // Emerald
-            new Color(0f, 0f, 0f, 0f),         // Citrine: the game's gold
-            new Color(0.5f, 0.05f, 1f, 1f),    // Amethyst
-            new Color(0f, 1f, 0.85f, 1f),      // Turquoise
             new Color(1f, 0.05f, 0.18f, 1f),   // Ruby
-            new Color(0.3f, 0.24f, 1f, 1f),    // Tanzanite (periwinkle)
-            new Color(0.3f, 0.26f, 0.42f, 1f), // Onyx: a dim, smoky violet (a beam can't be black)
+            new Color(1f, 0.33f, 0f, 1f),      // Fire Opal
+            new Color(0f, 0f, 0f, 0f),         // Citrine: the game's gold
+            new Color(1f, 0.08f, 0.5f, 1f),    // Rose Quartz
             new Color(1f, 0.92f, 1f, 1f),      // Pearl: white on purpose
             new Color(0.25f, 0.75f, 1f, 1f),   // Diamond: icy blue
-            new Color(1f, 0.33f, 0f, 1f),      // Fire Opal
+            new Color(0.03f, 1f, 0.4f, 1f),    // Emerald
+            new Color(0f, 1f, 0.85f, 1f),      // Turquoise
+            new Color(0.03f, 0.25f, 1f, 1f),   // Sapphire
+            new Color(0.5f, 0.05f, 1f, 1f),    // Amethyst
+            new Color(0.3f, 0.24f, 1f, 1f),    // Tanzanite (periwinkle)
+            new Color(0.3f, 0.26f, 0.42f, 1f), // Onyx: a dim, smoky violet (a beam can't be black)
         };
 
         // Dropped-item visuals currently showing a ring (Unity instance IDs).

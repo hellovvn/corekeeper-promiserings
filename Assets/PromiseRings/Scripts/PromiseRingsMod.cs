@@ -32,9 +32,9 @@ namespace PromiseRings
         // Colours are named after gemstones. RingColours is the part of the item ID,
         // RingColourTitles how players see it (same order).
         public static readonly string[] RingColours =
-            { "RoseQuartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Diamond", "FireOpal" };
+            { "Ruby", "FireOpal", "Citrine", "RoseQuartz", "Pearl", "Diamond", "Emerald", "Turquoise", "Sapphire", "Amethyst", "Tanzanite", "Onyx" };
         public static readonly string[] RingColourTitles =
-            { "Rose Quartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Diamond", "Fire Opal" };
+            { "Ruby", "Fire Opal", "Citrine", "Rose Quartz", "Pearl", "Diamond", "Emerald", "Turquoise", "Sapphire", "Amethyst", "Tanzanite", "Onyx" };
 
         // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarCitrine.
         // Must never change once the mod is released: saves reference these names.
