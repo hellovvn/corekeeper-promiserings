@@ -78,6 +78,17 @@ namespace PromiseRings
 
         internal static void SetCarriers(Carrier[] list) => carriers = list;
 
+        // Players who left keep an entry until the world closes; drop the old ones now and then.
+        const int PruneNoticesAbove = 32;
+
+        static void PruneNotices(DateTime now)
+        {
+            var old = new List<Entity>();
+            foreach (var kv in lastNoPartnerMessage)
+                if ((now - kv.Value).TotalSeconds >= NoPartnerMessageInterval) old.Add(kv.Key);
+            foreach (var e in old) lastNoPartnerMessage.Remove(e);
+        }
+
         internal static void Reset()
         {
             carriers = Array.Empty<Carrier>();
@@ -143,6 +154,7 @@ namespace PromiseRings
             {
                 if (!force && lastNoPartnerMessage.TryGetValue(player, out var last) &&
                     (now - last).TotalSeconds < NoPartnerMessageInterval) return;
+                if (lastNoPartnerMessage.Count >= PruneNoticesAbove) PruneNotices(now);
                 lastNoPartnerMessage[player] = now;
             }
             Requests.Enqueue(new Request
@@ -168,7 +180,6 @@ namespace PromiseRings
     [UpdateInGroup(typeof(SimulationSystemGroup))]
     public partial class PromiseRingServerSystem : SystemBase
     {
-        readonly List<ObjectID> ringIds = new List<ObjectID>();
         bool loggedBenchIds;
         readonly PromiseRingEffectsHost effects = new PromiseRingEffectsHost();
         readonly Sweethearts.Host sweethearts = new Sweethearts.Host();
@@ -180,6 +191,14 @@ namespace PromiseRings
         EntityQuery playerQuery;
         EntityQuery worldObjectQuery;
         EntityQuery healthChangeQuery; // the game's single list of pending damage/heals
+        System.Func<Entity> getHealthChangeList; // made once, so it isn't allocated every frame
+
+        // The host system that owns the shared static state (carriers, request queues). When a
+        // world closes after the next one has started, its OnDestroy must not wipe the new one's.
+        static PromiseRingServerSystem active;
+
+        // Player keys we've already warned about carrying more bonded rings than we track.
+        readonly HashSet<uint> warnedTooManyBonds = new HashSet<uint>();
 
         protected override void OnCreate()
         {
@@ -198,13 +217,19 @@ namespace PromiseRings
                 None = new[] { ComponentType.ReadOnly<PlayerGhost>() },
             });
             healthChangeQuery = GetEntityQuery(ComponentType.ReadWrite<HealthChangeBuffer>());
+            getHealthChangeList = HealthChangeList;
+            active = this;
             PromiseRingTeleport.Reset();
             Debug.Log($"[PromiseRings] Host system created in {World.Name}");
         }
 
         protected override void OnDestroy()
         {
-            PromiseRingTeleport.Reset();
+            if (active == this)
+            {
+                active = null;
+                PromiseRingTeleport.Reset();
+            }
             effects.Clear();
             sweethearts.Clear();
             bonds.Clear();
@@ -212,16 +237,6 @@ namespace PromiseRings
 
         protected override void OnUpdate()
         {
-            // Mod item IDs are assigned at load, so look them up once they exist.
-            if (ringIds.Count < PromiseRingsMod.RingObjectNames.Length)
-            {
-                ringIds.Clear();
-                foreach (var name in PromiseRingsMod.RingObjectNames)
-                {
-                    var id = PugMod.API.Authoring.GetObjectID(name);
-                    if (id != ObjectID.None) ringIds.Add(id);
-                }
-            }
             if (!loggedBenchIds) { loggedBenchIds = true; PromiseRingsMod.LogKeepsakeBenchState(); }
 
             if (auxSystem == null) auxSystem = World.GetExistingSystemManaged<InventoryAuxDataSystem>();
@@ -250,8 +265,11 @@ namespace PromiseRings
                     if (!IsRing(inventory[i].objectID)) continue;
                     hasRing = true;
                     int bond = PromiseRingBond.Read(EntityManager, aux, inventory[i]);
-                    if (bond != 0 && PromiseRingBond.Owner(bond) == carrier.key && carrier.partners.Length < carrier.partners.Capacity)
+                    if (bond == 0 || PromiseRingBond.Owner(bond) != carrier.key) continue;
+                    if (carrier.partners.Length < carrier.partners.Capacity)
                         carrier.partners.Add(PromiseRingBond.Partner(bond));
+                    else if (warnedTooManyBonds.Add(carrier.key))
+                        Debug.LogWarning($"[PromiseRings] {carrier.name} carries more than {carrier.partners.Capacity} of their own bonded rings; the extra ones are ignored");
                 }
                 if (!hasRing) continue;
 
@@ -306,7 +324,7 @@ namespace PromiseRings
             effects.Update(EntityManager, World.Time.ElapsedTime);
 
             // 4. Milestone 6: Sweethearts for carriers close to each other.
-            sweethearts.Update(EntityManager, list, HealthChangeList(), World.Time.ElapsedTime);
+            sweethearts.Update(EntityManager, list, getHealthChangeList, World.Time.ElapsedTime);
         }
 
         // Test mode: rings lying in the world. A dropped item is an object of type
@@ -370,7 +388,7 @@ namespace PromiseRings
             return e;
         }
 
-        bool IsRing(ObjectID id) => id != ObjectID.None && ringIds.Contains(id);
+        static bool IsRing(ObjectID id) => PromiseRingsMod.RingIndex(id) >= 0;
 
         // The character's name (PlayerCustomizationCD). PlayerGhost.onlineName is empty in a
         // solo world, so it's only the fallback.
