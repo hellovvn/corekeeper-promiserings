@@ -65,7 +65,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: -2957573344710624914
@@ -81,7 +83,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: 681352171529052915
@@ -97,7 +101,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: 6040640903323332866
@@ -113,7 +119,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: 5554070574462901973
@@ -129,7 +137,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: 4644340974835219079
@@ -145,7 +155,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: -7722434995445778156
@@ -161,7 +173,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: -2052239290651699458
@@ -177,7 +191,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: 7851011593462244222
@@ -193,7 +209,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: -998452581336238672
@@ -209,7 +227,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: 555117963105384372
@@ -225,7 +245,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: 7837645069971566515
@@ -241,7 +263,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
     - m_language:
         m_address:
           m_low: 7031320391619404414
@@ -257,7 +281,9 @@ MonoBehaviour:
         wandered. (Cooldown: 5 minutes)
 
         While your hearts are close, you
-        both slowly heal.'
+        both slowly heal.
+
+        Made at the Keepsake Bench.'
   m_localizationHint: 
   m_prevImportPrimaryEntry:
     m_language:
@@ -274,7 +300,10 @@ MonoBehaviour:
       it teleports you to your partner''s side, however far apart you''ve wandered.
       (Cooldown: 5 minutes)
 
-      While your hearts are close, you both slowly heal.'
+      While your hearts are close, you both slowly heal.
+
+      Made
+      at the Keepsake Bench.'
   m_shouldBeLocalized: 1
   m_header: Items
   references:
