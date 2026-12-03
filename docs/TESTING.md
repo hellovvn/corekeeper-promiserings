@@ -41,7 +41,8 @@ before committing (see CLAUDE.md).
       `Keepsake Bench skin set on 5 page(s)`, and no `failed code security verification`.
 
 ### Keepsake Bench
-- [ ] The Basic Workbench lists the Keepsake Bench; crafting it is free.
+- [ ] The Basic Workbench lists the Keepsake Bench; it costs 8 Wood, 3 Copper Bar and 5 Fiber
+      (free in test mode).
 - [ ] `spawnByName PromiseRingsKeepsakeBench 1` also gives one.
 - [ ] Placed, it shows the Keepsake Bench sprites (not CoreLib's plain workbench) in all four
       rotations; picking it up gives it back.
@@ -50,6 +51,7 @@ before committing (see CLAUDE.md).
 - [ ] The Jewelry Workbenches don't list any ring.
 
 ### Rings
+- [ ] A ring costs 5 Heart Berry and 1 Ancient Gemstone (free in test mode).
 - [ ] Crafting a ring gives that ring; its name is "<Colour> <Shape> Promise Ring" in pink
       (Epic), and the tooltip ends with "Made at the Keepsake Bench." and "Not bonded yet".
 - [ ] Held, each ring glows its own colour.
