@@ -7,7 +7,8 @@
 // Run headless:
 //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit
 //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.BuildAndInstall -quit
-//   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateAndBuild -quit   (both)
+//   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateAndBuild -quit   (both, with the tests in between)
+//   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.RunTests -quit         (only the tests)
 // Each step skips itself if already done, so re-running is safe.
 // Editor-only and outside Assets/PromiseRings, so it never ships with the mod.
 using System.IO;
@@ -19,20 +20,24 @@ using CoreLib.Submodule.EquipmentSlot.Component;
 using Pug.Sprite;
 using PugMod;
 using UnityEditor;
+using UnityEditor.TestTools.TestRunner.Api;
 using UnityEngine;
+
+// The editor tests (Assets/PromiseRingsSetup/Editor/Tests) check the generated rings against these lists.
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("PromiseRingsSetup.Tests")]
 
 namespace PromiseRingsSetup
 {
     public static class Setup
     {
         const string ModName = "PromiseRings";
-        const string ModDir = "Assets/" + ModName;
-        const string DataDir = ModDir + "/Data";
+        internal const string ModDir = "Assets/" + ModName;
+        internal const string DataDir = ModDir + "/Data";
         // The rings: every stone shape in every colour (35 items). Internal names must match
         // PromiseRingsMod.RingObjectName and the sprite file names from
         // tools/make_ring_perspective.py --install, and must never change once people have
         // them in saves (from the Workshop release on). Each has its own icon, prefab and text.
-        static readonly (string id, string title)[] Shapes =
+        internal static readonly (string id, string title)[] Shapes =
         {
             ("Heart", "Heart"), ("Star", "Star"), ("Moon", "Moon"), ("Bow", "Bow"), ("Note", "Music Note"),
         };
@@ -43,7 +48,7 @@ namespace PromiseRingsSetup
         // in game). No drawn aura on the icon. The dropped-ring beam is tinted per colour in
         // Scripts/RingDropEffects.cs.
         // Named after gemstones; id = the colour part of the item ID, title = how players see it.
-        static readonly (string id, string title, Rarity rarity, Color glow)[] Colours =
+        internal static readonly (string id, string title, Rarity rarity, Color glow)[] Colours =
         {
             ("RoseQuartz", "Rose Quartz", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
             ("Sapphire", "Sapphire", Rarity.Epic, new Color(0.45f, 0.62f, 1f)),
@@ -59,9 +64,9 @@ namespace PromiseRingsSetup
             ("FireOpal", "Fire Opal", Rarity.Epic, new Color(1f, 0.7f, 0.4f)),
         };
 
-        static string ItemName(string shape, string colour) => $"PromiseRing{shape}{colour}";
+        internal static string ItemName(string shape, string colour) => $"PromiseRing{shape}{colour}";
 
-        static System.Collections.Generic.IEnumerable<(string name, string title, Rarity rarity, Color glow)> Items()
+        internal static System.Collections.Generic.IEnumerable<(string name, string title, Rarity rarity, Color glow)> Items()
         {
             foreach (var (shape, shapeTitle) in Shapes)
                 foreach (var (colour, colourTitle, rarity, glow) in Colours)
@@ -77,14 +82,14 @@ namespace PromiseRingsSetup
         // Recipe ingredients for each ring (milestone 2). Names are the game's ObjectID names;
         // the game turns them into IDs with API.Authoring.GetObjectID, like the SDK's
         // MyNewSword example ("Wood"). They're crafted at the Keepsake Bench (below).
-        static readonly (string objectName, int amount)[] Recipe =
+        internal static readonly (string objectName, int amount)[] Recipe =
         {
             ("HeartBerry", 5),
             ("AncientGemstone", 1),
         };
         // CoreLib object type that makes the rings usable (milestone 3). Must equal
         // PromiseRingSlot.ObjectTypeId in the mod's scripts.
-        const string RingObjectType = "PromiseRings:PromiseRing";
+        internal const string RingObjectType = "PromiseRings:PromiseRing";
         // Mod name of CoreLib, as listed in its own metadata. The game loads it before us.
         const string CoreLibModName = "CoreLib";
         // Old items, removed if still present: the original single ring, the pink and blue rings
@@ -101,8 +106,8 @@ namespace PromiseRingsSetup
             return old.ToArray();
         }
 
-        static string PrefabPath(string item) => $"{ModDir}/Prefabs/{item}.prefab";
-        static string SpritePath(string item) => $"{ModDir}/Art/{item}.png";
+        internal static string PrefabPath(string item) => $"{ModDir}/Prefabs/{item}.prefab";
+        internal static string SpritePath(string item) => $"{ModDir}/Art/{item}.png";
 
         const string Description =
             "\"Wherever you are, I'll find you.\"\n" +
@@ -114,12 +119,12 @@ namespace PromiseRingsSetup
         // ---- Keepsake Bench (milestone 8) ----
         // Internal name: must match PromiseRingsMod.KeepsakeBenchId and must never change once
         // people have the bench in saves. No ':' so the item text is simply "Items/<id>".
-        const string BenchId = "PromiseRingsKeepsakeBench";
-        const string BenchTitle = "Keepsake Bench";
+        internal const string BenchId = "PromiseRingsKeepsakeBench";
+        internal const string BenchTitle = "Keepsake Bench";
         const string BenchDescription = "A velvet-lined bench where Promise Rings are made.";
         // Crafted at the Basic Workbench (added in Scripts/KeepsakeBenchRecipes.cs, which also
         // makes it free while TestMode is on).
-        static readonly (string objectName, int amount)[] BenchRecipe =
+        internal static readonly (string objectName, int amount)[] BenchRecipe =
         {
             ("Wood", 8),
             ("CopperBar", 3),
@@ -592,7 +597,7 @@ namespace PromiseRingsSetup
             }
         }
 
-        static string BenchTitleKey(string id) => id + "Title";
+        internal static string BenchTitleKey(string id) => id + "Title";
 
         static void SetGhostPrefabId(GameObject go, string prefabId)
         {
@@ -634,7 +639,7 @@ namespace PromiseRingsSetup
 
         // Page 0 is the bench itself; later pages get a number. These IDs must never change once
         // people have the bench in saves.
-        static string BenchPageId(int page) => page == 0 ? BenchId : BenchId + (page + 1);
+        internal static string BenchPageId(int page) => page == 0 ? BenchId : BenchId + (page + 1);
         static string BenchPagePath(int page) =>
             page == 0 ? BenchDefinitionPath : BenchDefinitionPath.Replace(".asset", $"{page + 1}.asset");
 
@@ -665,10 +670,54 @@ namespace PromiseRingsSetup
 
         // Both steps in one Unity session, so the build still has the RPC code Unity generated
         // when it compiled the scripts at startup (see the check in BuildAndInstall).
+        // The editor tests run in between: the build stops before installing if one fails.
         public static void CreateAndBuild()
         {
             CreateModAndItem();
+            RunTests();
             BuildAndInstall();
+        }
+
+        // ---- Tests ------------------------------------------------------------------------
+
+        // Runs the editor tests (Assets/PromiseRingsSetup/Editor/Tests) in this Unity session and
+        // fails if any fails. Headless on its own:
+        //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.RunTests -quit
+        public static void RunTests()
+        {
+            var api = ScriptableObject.CreateInstance<TestRunnerApi>();
+            var results = new TestResults();
+            api.RegisterCallbacks(results);
+            try
+            {
+                var filter = new Filter { testMode = TestMode.EditMode, assemblyNames = new[] { "PromiseRingsSetup.Tests" } };
+                api.Execute(new ExecutionSettings(filter) { runSynchronously = true });
+            }
+            finally { api.UnregisterCallbacks(results); }
+
+            if (!results.finished) Fail("The tests didn't run (did PromiseRingsSetup.Tests compile?)");
+            if (results.passed + results.failed == 0) Fail("No tests found in PromiseRingsSetup.Tests");
+            if (results.failed > 0) Fail($"{results.failed} test(s) failed, {results.passed} passed (see the FAILED lines above)");
+            Log($"All {results.passed} tests passed");
+        }
+
+        class TestResults : ICallbacks
+        {
+            public bool finished;
+            public int passed, failed;
+            public void RunStarted(ITestAdaptor testsToRun) { }
+            public void RunFinished(ITestResultAdaptor result) { finished = true; }
+            public void TestStarted(ITestAdaptor test) { }
+            public void TestFinished(ITestResultAdaptor result)
+            {
+                if (result.HasChildren) return;
+                if (result.TestStatus == TestStatus.Passed) passed++;
+                else if (result.TestStatus == TestStatus.Failed)
+                {
+                    failed++;
+                    Debug.LogError($"[PromiseRingsSetup] TEST FAILED: {result.Test.FullName}: {result.Message}");
+                }
+            }
         }
 
         public static void BuildAndInstall()

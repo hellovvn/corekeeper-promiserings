@@ -9,7 +9,9 @@
         "Unity.Entities",
         "Unity.Mathematics",
         "Unity.Collections",
-        "CoreLib"
+        "CoreLib",
+        "UnityEditor.TestRunner",
+        "UnityEngine.TestRunner"
     ],
     "includePlatforms": [
         "Editor"
