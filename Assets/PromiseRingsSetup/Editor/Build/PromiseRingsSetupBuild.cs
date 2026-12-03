@@ -1,6 +1,6 @@
 // PromiseRings setup, phase 2: does the Editor clicking for you.
 //   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer" + CoreLib dependency,
-//                       rename Scripts~ -> Scripts, build the 35 ring prefabs,
+//                       rename Scripts~ -> Scripts, build the 55 ring prefabs,
 //                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip),
 //                       and the Keepsake Bench (one prefab per page from CoreLib's template + sprite skin + text).
 //   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
@@ -41,15 +41,20 @@ namespace PromiseRingsSetup
         // plants, in a soft version of the stone's colour (fully saturated was far too strong
         // in game). No drawn aura on the icon. The dropped-ring beam is tinted per colour in
         // Scripts/RingDropEffects.cs.
-        static readonly (string id, Rarity rarity, Color glow)[] Colours =
+        // Named after gemstones; id = the colour part of the item ID, title = how players see it.
+        static readonly (string id, string title, Rarity rarity, Color glow)[] Colours =
         {
-            ("Pink", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
-            ("Blue", Rarity.Epic, new Color(0.38f, 0.86f, 0.95f)),
-            ("Green", Rarity.Epic, new Color(0.56f, 0.95f, 0.6f)),
-            ("Yellow", Rarity.Epic, new Color(1f, 0.88f, 0.5f)),
-            ("Purple", Rarity.Epic, new Color(0.8f, 0.64f, 1f)),
-            ("Teal", Rarity.Epic, new Color(0.4f, 1f, 0.78f)),
-            ("Red", Rarity.Epic, new Color(1f, 0.5f, 0.5f)),
+            ("RoseQuartz", "Rose Quartz", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
+            ("Sapphire", "Sapphire", Rarity.Epic, new Color(0.45f, 0.62f, 1f)),
+            ("Emerald", "Emerald", Rarity.Epic, new Color(0.45f, 0.95f, 0.65f)),
+            ("Citrine", "Citrine", Rarity.Epic, new Color(1f, 0.86f, 0.45f)),
+            ("Amethyst", "Amethyst", Rarity.Epic, new Color(0.75f, 0.55f, 1f)),
+            ("Turquoise", "Turquoise", Rarity.Epic, new Color(0.45f, 1f, 0.95f)),
+            ("Ruby", "Ruby", Rarity.Epic, new Color(1f, 0.45f, 0.55f)),
+            ("Tanzanite", "Tanzanite", Rarity.Epic, new Color(0.72f, 0.7f, 1f)),
+            ("Onyx", "Onyx", Rarity.Epic, new Color(0.7f, 0.68f, 0.82f)),
+            ("Pearl", "Pearl", Rarity.Epic, new Color(1f, 0.97f, 0.96f)),
+            ("FireOpal", "Fire Opal", Rarity.Epic, new Color(1f, 0.7f, 0.4f)),
         };
 
         static string ItemName(string shape, string colour) => $"PromiseRing{shape}{colour}";
@@ -57,8 +62,8 @@ namespace PromiseRingsSetup
         static System.Collections.Generic.IEnumerable<(string name, string title, Rarity rarity, Color glow)> Items()
         {
             foreach (var (shape, shapeTitle) in Shapes)
-                foreach (var (colour, rarity, glow) in Colours)
-                    yield return (ItemName(shape, colour), $"{colour} {shapeTitle} Promise Ring", rarity, glow);
+                foreach (var (colour, colourTitle, rarity, glow) in Colours)
+                    yield return (ItemName(shape, colour), $"{colourTitle} {shapeTitle} Promise Ring", rarity, glow);
         }
 
         // How the game uses this (read from LightSourceConverter / ConditionsEffectsHandler):
@@ -80,9 +85,19 @@ namespace PromiseRingsSetup
         const string RingObjectType = "PromiseRings:PromiseRing";
         // Mod name of CoreLib, as listed in its own metadata. The game loads it before us.
         const string CoreLibModName = "CoreLib";
-        // Old items, removed if still present: the original single ring, and the pink and blue
-        // rings from before milestone 9 (now PromiseRingHeartPink / PromiseRingHeartBlue).
-        static readonly string[] LegacyItems = { "FriendshipRing", "FriendshipRingPink", "FriendshipRingBlue" };
+        // Old items, removed if still present: the original single ring, the pink and blue rings
+        // from before milestone 9, and the plain-colour rings (Pink, Blue, ...) that the gemstone
+        // colours replaced before release.
+        static readonly string[] LegacyItems = OldItems();
+
+        static string[] OldItems()
+        {
+            var old = new List<string> { "FriendshipRing", "FriendshipRingPink", "FriendshipRingBlue" };
+            foreach (var (shape, _) in Shapes)
+                foreach (var colour in new[] { "Pink", "Blue", "Green", "Yellow", "Purple", "Teal", "Red" })
+                    old.Add(ItemName(shape, colour));
+            return old.ToArray();
+        }
 
         static string PrefabPath(string item) => $"{ModDir}/Prefabs/{item}.prefab";
         static string SpritePath(string item) => $"{ModDir}/Art/{item}.png";
@@ -543,7 +558,7 @@ namespace PromiseRingsSetup
                     var crafting = go.AddComponent<ModCraftingAuthoring>();
                     crafting.craftingType = CraftingType.Simple;
                     crafting.canCraftObjects = new List<InventoryItemAuthoring.CraftingObject>();
-                    foreach (var (colour, _, _) in Colours)
+                    foreach (var (colour, _, _, _) in Colours)
                         crafting.canCraftObjects.Add(new InventoryItemAuthoring.CraftingObject { objectName = ItemName(shape, colour), amount = 1 });
                     crafting.includeCraftedObjectsFromBuildings = page == 0 ? new List<string>(extraPages) : new List<string>();
 

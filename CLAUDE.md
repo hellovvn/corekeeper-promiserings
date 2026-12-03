@@ -45,7 +45,7 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   `Assets/PromiseRingsSetup/Editor/Build/PromiseRingsSetupBuild.cs`. Change them there and
   re-run `CreateModAndItem` rather than hand-editing prefabs or DataBlock YAML.
 - Icons come from `python tools/make_ring_perspective.py --install` (silver J2 band, 5 shapes x
-  7 colours). It also writes Unity `.meta` files for new sprites.
+  11 gemstone colours). It also writes Unity `.meta` files for new sprites.
 - `BuildAndInstall` must run in a Unity session that compiles the mod's scripts: the RPC code
   Unity generates lives in `Temp/` only until Unity quits, and without it messages and teleports
   silently stop working. So don't run it right after another headless run with no script
@@ -55,7 +55,7 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   "Failed to resolve" lines come from the SDK and are noise.
 - Core Keeper only loads mods at startup. After installing, the game must be restarted.
   Testing in-game is done by the user. In the game console:
-  `spawnByName PromiseRingHeartPink 1`. Mod log lines are tagged `[PromiseRings]` in
+  `spawnByName PromiseRingHeartRoseQuartz 1`. Mod log lines are tagged `[PromiseRings]` in
   `%USERPROFILE%\AppData\LocalLow\Pugstorm\Core Keeper\Player.log`.
 
 ## Test mode stays on until release
@@ -80,10 +80,12 @@ craft (`TestModeFreeCrafting.cs`).
 - The mod ships **C# source that the game compiles at load**. Never use editor-only
   `#if` defines (e.g. `USE_PUG_OTHER`) in `Assets/PromiseRings/Scripts`.
 - Item IDs are `PromiseRing<Shape><Colour>` (objectName, termKey, file names), e.g.
-  `PromiseRingHeartPink`; players see "<Colour> <Shape> Promise Ring". They **must never
+  `PromiseRingHeartRoseQuartz`; players see "<Colour> <Shape> Promise Ring" ("Rose Quartz Heart
+  Promise Ring"). Colours are gemstone names. They **must never
   change** once the mod is on the Workshop, because saves reference them. (Before release the
   old `FriendshipRingPink` / `FriendshipRingBlue` were renamed to `PromiseRingHeartPink` /
-  `PromiseRingHeartBlue`; the setup script deletes the old assets.) New files, labels and
+  `PromiseRingHeartBlue`, and later the plain colours (Pink, Blue, ...) became gemstones; the setup
+  script deletes the old assets.) New files, labels and
   previews say "Promise Ring", not "Friendship Ring".
 - Keep `Assets/PromiseRingsSetup` editor-only and outside the mod folder; it must never ship.
 

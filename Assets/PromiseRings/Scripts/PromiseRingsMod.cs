@@ -22,15 +22,20 @@ namespace PromiseRings
     {
         public const string Version = "0.9.0";
 
-        // Every stone shape comes in every colour (35 rings). Must match the setup script
+        // Every stone shape comes in every colour (55 rings). Must match the setup script
         // (PromiseRingsSetup.Setup.ItemName) and the sprite names from
         // tools/make_ring_perspective.py --install.
         public static readonly string[] RingShapes = { "Heart", "Star", "Moon", "Bow", "Note" };
-        // How each shape is written in the ring's name ("Pink Music Note Promise Ring").
+        // How each shape is written in the ring's name ("Rose Quartz Music Note Promise Ring").
         static readonly string[] RingShapeTitles = { "Heart", "Star", "Moon", "Bow", "Music Note" };
-        public static readonly string[] RingColours = { "Pink", "Blue", "Green", "Yellow", "Purple", "Teal", "Red" };
+        // Colours are named after gemstones. RingColours is the part of the item ID,
+        // RingColourTitles how players see it (same order).
+        public static readonly string[] RingColours =
+            { "RoseQuartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "FireOpal" };
+        static readonly string[] RingColourTitles =
+            { "Rose Quartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Fire Opal" };
 
-        // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarYellow.
+        // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarCitrine.
         // Must never change once the mod is released: saves reference these names.
         public static string RingObjectName(string shape, string colour) =>
             "PromiseRing" + shape + colour;
@@ -47,10 +52,10 @@ namespace PromiseRings
             var names = new string[RingShapes.Length * RingColours.Length];
             int i = 0;
             for (int s = 0; s < RingShapes.Length; s++)
-                foreach (var colour in RingColours)
+                for (int c = 0; c < RingColours.Length; c++)
                     names[i++] = displayNames
-                        ? colour + " " + RingShapeTitles[s] + " Promise Ring"
-                        : RingObjectName(RingShapes[s], colour);
+                        ? RingColourTitles[c] + " " + RingShapeTitles[s] + " Promise Ring"
+                        : RingObjectName(RingShapes[s], RingColours[c]);
             return names;
         }
 

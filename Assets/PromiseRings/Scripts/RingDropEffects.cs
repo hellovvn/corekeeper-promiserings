@@ -21,16 +21,21 @@ namespace PromiseRings
     {
         // Same order as PromiseRingsMod.RingColours. Alpha 0 = keep the game's own colour.
         // The beam is drawn additively, so any channel left on adds white: each tint keeps its
-        // weakest channel near zero, like the game's gold (which has no blue at all).
+        // weakest channel near zero, like the game's gold (which has no blue at all). The
+        // strongest channel sets the brightness (1 = as bright as the game's gold beam).
         static readonly Color[] Tints =
         {
-            new Color(1f, 0.08f, 0.5f, 1f),    // Pink
-            new Color(0.05f, 0.35f, 1f, 1f),   // Blue
-            new Color(0.1f, 1f, 0.15f, 1f),    // Green
-            new Color(0f, 0f, 0f, 0f),         // Yellow: the game's gold
-            new Color(0.55f, 0.08f, 1f, 1f),   // Purple
-            new Color(0f, 1f, 0.75f, 1f),      // Teal
-            new Color(1f, 0.25f, 0.28f, 1f),   // Red
+            new Color(1f, 0.08f, 0.5f, 1f),    // Rose Quartz
+            new Color(0.03f, 0.25f, 1f, 1f),   // Sapphire
+            new Color(0.03f, 1f, 0.4f, 1f),    // Emerald
+            new Color(0f, 0f, 0f, 0f),         // Citrine: the game's gold
+            new Color(0.5f, 0.05f, 1f, 1f),    // Amethyst
+            new Color(0f, 1f, 0.85f, 1f),      // Turquoise
+            new Color(1f, 0.05f, 0.18f, 1f),   // Ruby
+            new Color(0.3f, 0.24f, 1f, 1f),    // Tanzanite (periwinkle)
+            new Color(0.3f, 0.26f, 0.42f, 1f), // Onyx: a dim, smoky violet (a beam can't be black)
+            new Color(1f, 0.92f, 1f, 1f),      // Pearl: white on purpose
+            new Color(1f, 0.33f, 0f, 1f),      // Fire Opal
         };
 
         // Dropped-item visuals currently showing a ring (Unity instance IDs).
@@ -140,13 +145,11 @@ namespace PromiseRings
         }
 
         // The beam is drawn additively and the game's gold is very dark (about 0.08, 0.055, 0),
-        // so a full-strength tint is far too bright. Scale the tint so its strongest channel
-        // matches the original's, and keep the original alpha.
+        // so a full-strength tint is far too bright. Scale the tint so a strongest channel of 1
+        // matches the original's (dimmer tints stay dimmer), and keep the original alpha.
         static Color SameBrightness(Color tint, Color original)
         {
-            float target = Mathf.Max(original.r, Mathf.Max(original.g, original.b));
-            float current = Mathf.Max(tint.r, Mathf.Max(tint.g, tint.b));
-            float scale = current > 0f ? target / current : 0f;
+            float scale = Mathf.Max(original.r, Mathf.Max(original.g, original.b));
             return new Color(tint.r * scale, tint.g * scale, tint.b * scale, original.a);
         }
 
