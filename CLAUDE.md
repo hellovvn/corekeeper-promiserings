@@ -46,6 +46,10 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   re-run `CreateModAndItem` rather than hand-editing prefabs or DataBlock YAML.
 - Icons come from `python tools/make_ring_perspective.py --install` (silver J2 band, 5 shapes x
   6 colours). It also writes Unity `.meta` files for new sprites.
+- `BuildAndInstall` must run in a Unity session that compiles the mod's scripts: the RPC code
+  Unity generates lives in `Temp/` only until Unity quits, and without it messages and teleports
+  silently stop working. So don't run it right after another headless run with no script
+  change in between; it now fails with "No generated RPC code" instead of shipping a broken mod.
 - Success = `Successfully built mod at ...` and no `error CS` in the log. Harmony/MonoMod
   "Failed to resolve" lines come from the SDK and are noise.
 - Core Keeper only loads mods at startup. After installing, the game must be restarted.

@@ -375,6 +375,23 @@ namespace PromiseRingsSetup
             var settings = AssetDatabase.LoadAssetAtPath<ModBuilderSettings>($"{ModDir}/{ModName}.asset");
             if (settings == null) Fail("Mod not created yet, run CreateModAndItem first");
 
+            // The networking code Unity generates for our RPCs (messages, teleport, effects) only
+            // exists in Temp/ while this Editor session has compiled the mod's scripts, and Temp/
+            // is wiped when Unity quits. The SDK's builder copies it from there and silently skips
+            // it if it's missing, which ships a mod whose messages and teleports never arrive.
+            // So refuse to build without it: run the build in the same session that compiled the
+            // scripts (e.g. right after changing one), not after another headless run.
+            int generated = 0;
+            foreach (var dir in new[] { "GeneratedCode", "NetCodeGenerated" })
+            {
+                var path = Path.Combine(Application.dataPath, "..", "Temp", dir, ModName);
+                if (Directory.Exists(path)) generated += Directory.GetFiles(path, "*", SearchOption.AllDirectories).Length;
+            }
+            if (generated == 0)
+                Fail("No generated RPC code in Temp/GeneratedCode/" + ModName + ": the mod's scripts weren't compiled " +
+                     "in this Unity session. Run the build in the same session as the compile (e.g. right after changing a mod script).");
+            Log($"{generated} generated code file(s) found");
+
             var gamePath = System.Environment.GetEnvironmentVariable("CK_GAME_PATH");
             if (string.IsNullOrEmpty(gamePath)) gamePath = Import.DefaultGamePath;
             var modsDir = Path.Combine(gamePath, "CoreKeeper_Data", "StreamingAssets", "Mods");
