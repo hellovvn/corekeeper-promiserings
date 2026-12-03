@@ -464,8 +464,47 @@ namespace PromiseRingsSetup
         // because that component empties its own list in the Editor.
         static void CreateBenchPrefabs(Sprite icon)
         {
-            var template = AssetDatabase.LoadAssetAtPath<GameObject>(BenchTemplatePath);
-            if (template == null) Fail($"Missing CoreLib's workbench template at {BenchTemplatePath}");
+            var template = ImportBenchTemplate();
+            try { BuildBenchPages(template, icon); }
+            finally { AssetDatabase.DeleteAsset(BenchTemplateCopyPath); }
+        }
+
+        // CoreLib's template refers to the game's components by the DLL GUIDs of CoreLib's own
+        // Unity project; ours were imported with different ones, so in our Editor they'd all be
+        // missing scripts. A DLL component's fileID is a hash of its class name and is the same
+        // everywhere, so swapping the GUIDs is enough. (Checked: all 13 fileIDs in the template
+        // match these DLLs' classes.)
+        static readonly (string theirs, string dll)[] TemplateDllGuids =
+        {
+            ("3392f4c23e1d8662d749dabb2361ee02", "Pug.ECS.Authoring.dll"),    // InventoryItemAuthoring, MineableAuthoring, ...
+            ("f8b40f5d7f8d7c18ee25ec4e04143ad5", "Animation.Authoring.dll"),  // AnimationAuthoring
+            ("eafa8b18b36bc2c13769445b0c6b65b1", "Interaction.Authoring.dll"), // Interaction.LocalInteractableAuthoring
+        };
+        const string BenchTemplateCopyPath = "Assets/PromiseRingsSetup/TemplateWorkbenchEntity.prefab";
+
+        static GameObject ImportBenchTemplate()
+        {
+            var source = FileUtil.GetPhysicalPath(BenchTemplatePath);
+            if (!File.Exists(source)) Fail($"Missing CoreLib's workbench template at {BenchTemplatePath}");
+            var yaml = File.ReadAllText(source);
+            foreach (var (theirs, dll) in TemplateDllGuids)
+            {
+                var ours = AssetDatabase.AssetPathToGUID("Assets/Plugins/CoreKeeper/" + dll);
+                if (string.IsNullOrEmpty(ours)) Fail($"Game DLL {dll} not imported");
+                yaml = yaml.Replace("guid: " + theirs, "guid: " + ours);
+            }
+            File.WriteAllText(BenchTemplateCopyPath, yaml);
+            AssetDatabase.ImportAsset(BenchTemplateCopyPath, ImportAssetOptions.ForceSynchronousImport);
+            var template = AssetDatabase.LoadAssetAtPath<GameObject>(BenchTemplateCopyPath);
+            if (template == null) Fail("Could not import the workbench template copy");
+            foreach (var c in template.GetComponents<Component>())
+                if (c == null) Fail("The workbench template still has a missing script");
+            if (template.GetComponent<InventoryItemAuthoring>() == null) Fail("Template has no InventoryItemAuthoring");
+            return template;
+        }
+
+        static void BuildBenchPages(GameObject template, Sprite icon)
+        {
             int pages = Shapes.Length;
             var extraPages = new List<string>();
             for (int page = 1; page < pages; page++) extraPages.Add(BenchPageId(page));
