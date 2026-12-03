@@ -1,7 +1,8 @@
 // PromiseRings setup, phase 2: does the Editor clicking for you.
 //   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer" + CoreLib dependency,
 //                       rename Scripts~ -> Scripts, build the pink + blue ring prefabs,
-//                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip).
+//                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip),
+//                       and the Keepsake Bench (CoreLib WorkbenchDefinition + sprite skin + text).
 //   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
 // Run headless:
 //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit
@@ -9,7 +10,10 @@
 // Each step skips itself if already done, so re-running is safe.
 // Editor-only and outside Assets/PromiseRings, so it never ships with the mod.
 using System.IO;
+using System.Collections.Generic;
+using CoreLib.Submodule.Entity;
 using CoreLib.Submodule.EquipmentSlot.Component;
+using Pug.Sprite;
 using PugMod;
 using UnityEditor;
 using UnityEngine;
@@ -41,8 +45,7 @@ namespace PromiseRingsSetup
         const float GlowIntensity = 3f;
         // Recipe ingredients for each ring (milestone 2). Names are the game's ObjectID names;
         // the game turns them into IDs with API.Authoring.GetObjectID, like the SDK's
-        // MyNewSword example ("Wood"). Which workbench crafts them is set in code
-        // (Scripts/JewelryWorkbenchRecipes.cs), because that workbench belongs to the game.
+        // MyNewSword example ("Wood"). They're crafted at the Keepsake Bench (below).
         static readonly (string objectName, int amount)[] Recipe =
         {
             ("HeartBerry", 5),
@@ -63,7 +66,29 @@ namespace PromiseRingsSetup
             "\"Wherever you are, I'll find you.\"\n" +
             "Stand beside the one you love and use your rings together to bind them as one.\n" +
             "Once bound, it teleports you to your partner's side, however far apart you've wandered. (Cooldown: 5 minutes)\n" +
-            "While your hearts are close, you both slowly heal.";
+            "While your hearts are close, you both slowly heal.\n" +
+            "Made at the Keepsake Bench.";
+
+        // ---- Keepsake Bench (milestone 8) ----
+        // Internal name: must match PromiseRingsMod.KeepsakeBenchId and must never change once
+        // people have the bench in saves. No ':' so the item text is simply "Items/<id>".
+        const string BenchId = "PromiseRingsKeepsakeBench";
+        const string BenchTitle = "Keepsake Bench";
+        const string BenchDescription = "A velvet-lined bench where Promise Rings are made.";
+        // Crafted at the Basic Workbench (added in Scripts/KeepsakeBenchRecipes.cs, which also
+        // makes it free while TestMode is on).
+        static readonly (string objectName, int amount)[] BenchRecipe =
+        {
+            ("Wood", 8),
+            ("CopperBar", 3),
+            ("Fiber", 5),
+        };
+        // CoreLib's placed workbench sprite (the target of CoreLib's own WorkbenchRootSkin.asset).
+        // Our SpriteAssetSkin swaps its four rotation views for ours.
+        const long CoreLibWorkbenchSpriteLow = 2464823251674967291;
+        const long CoreLibWorkbenchSpriteHigh = 1246935150965431416;
+        const string BenchSkinName = "KeepsakeBenchSkin";
+        const string BenchDefinitionPath = ModDir + "/Workbenches/KeepsakeBench.asset";
 
         // The game's 13 LanguageDataBlock addresses (low, high), copied from the SDK's
         // official Examples (Workbench/Data/TextDataBlock/Items/MyNewSword1.asset).
@@ -103,6 +128,7 @@ namespace PromiseRingsSetup
                 CreateAuthoringDataBlock(prefab, item);
                 CreateText("Items", item, title, Description);
             }
+            CreateKeepsakeBench();
             // Milestone 6: the buff's name in the buff bar (term "Conditions/<BuffId>").
             CreateText("Conditions", SweetheartsBuffId, SweetheartsText, "");
             AssetDatabase.SaveAssets();
@@ -321,6 +347,111 @@ namespace PromiseRingsSetup
             // Same English text for every language, so nobody sees a blank tooltip.
             entry.FindPropertyRelative("title").stringValue = title;
             entry.FindPropertyRelative("description").stringValue = description;
+        }
+
+        // ---- Keepsake Bench (milestone 8) -----------------------------------------------
+        // CoreLib's EntityModule builds the bench at load from a WorkbenchDefinition asset in our
+        // mod (its template workbench prefab + our icon, recipe, crafting list and sprite skin).
+
+        static void CreateKeepsakeBench()
+        {
+            var icon = ImportArt($"{ModDir}/Art/KeepsakeBench.png", true);
+            // Placed views: 1 px below the sprite's bottom edge sits on the tile, like CoreLib's.
+            var down = ImportArt($"{ModDir}/Art/KeepsakeBench_down.png", false);
+            var up = ImportArt($"{ModDir}/Art/KeepsakeBench_up.png", false);
+            var side = ImportArt($"{ModDir}/Art/KeepsakeBench_side.png", false);
+            var side2 = ImportArt($"{ModDir}/Art/KeepsakeBench_side2.png", false);
+            var skin = CreateBenchSkin((Texture2D)down, (Texture2D)up, (Texture2D)side, (Texture2D)side2);
+            CreateWorkbenchDefinition((Sprite)icon, skin);
+            CreateText("Items", BenchId, BenchTitle, BenchDescription);
+        }
+
+        // Same import settings as the game's pixel art: 16 px per tile, no smoothing, no compression.
+        static Object ImportArt(string path, bool sprite)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) Fail($"Missing {path} (run: python tools/make_keepsake_bench.py --install)");
+            importer.textureType = sprite ? TextureImporterType.Sprite : TextureImporterType.Default;
+            if (sprite) importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 16;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.SaveAndReimport();
+            Object asset = sprite ? AssetDatabase.LoadAssetAtPath<Sprite>(path) : AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (asset == null) Fail($"Could not load {path}");
+            return asset;
+        }
+
+        static SpriteAssetSkin CreateBenchSkin(Texture2D down, Texture2D up, Texture2D side, Texture2D side2)
+        {
+            if (!ScriptableDataEditorUtility.TryAddDataBlock<SpriteAssetSkin>(null, BenchSkinName, false, out var skin))
+                ScriptableDataEditorUtility.TryFindDataBlock(BenchSkinName, out skin);
+            if (skin == null) Fail("Could not create SpriteAssetSkin");
+
+            using (var so = new SerializedObject(skin))
+            {
+                so.FindProperty("m_targetAssetRef.m_address.m_low").longValue = CoreLibWorkbenchSpriteLow;
+                so.FindProperty("m_targetAssetRef.m_address.m_high").longValue = CoreLibWorkbenchSpriteHigh;
+                var data = so.FindProperty("m_staticReplacementData");
+                SetSpriteData(data.FindPropertyRelative("m_spriteData"), down);
+                // Same order as CoreLib's WorkbenchRootSkin: side2, up, side.
+                var variants = data.FindPropertyRelative("m_variants");
+                variants.arraySize = 3;
+                SetSpriteData(variants.GetArrayElementAtIndex(0), side2);
+                SetSpriteData(variants.GetArrayElementAtIndex(1), up);
+                SetSpriteData(variants.GetArrayElementAtIndex(2), side);
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorUtility.SetDirty(skin);
+            Log($"Wrote SpriteAssetSkin {AssetDatabase.GetAssetPath(skin)}");
+            return skin;
+        }
+
+        static void SetSpriteData(SerializedProperty data, Texture2D texture)
+        {
+            data.FindPropertyRelative("texture").objectReferenceValue = texture;
+            data.FindPropertyRelative("pivot").vector2Value = new Vector2(0.5f, 1f / texture.height);
+            data.FindPropertyRelative("inheritPivot").boolValue = false;
+        }
+
+        static void CreateWorkbenchDefinition(Sprite icon, SpriteAssetSkin skin)
+        {
+            var dir = Path.GetDirectoryName(BenchDefinitionPath).Replace('\\', '/');
+            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(ModDir, Path.GetFileName(dir));
+            var def = AssetDatabase.LoadAssetAtPath<WorkbenchDefinition>(BenchDefinitionPath);
+            if (def == null)
+            {
+                def = ScriptableObject.CreateInstance<WorkbenchDefinition>();
+                AssetDatabase.CreateAsset(def, BenchDefinitionPath);
+            }
+            def.workbenchType = WorkbenchType.Simple;
+            def.itemID = BenchId;
+            def.rarity = Rarity.Common;               // white name
+            def.bigIcon = icon;
+            def.smallIcon = icon;
+            def.bindToRootWorkbench = false;
+            def.recipe = new List<InventoryItemAuthoring.CraftingObject>();
+            foreach (var (objectName, amount) in BenchRecipe)
+                def.recipe.Add(new InventoryItemAuthoring.CraftingObject { objectName = objectName, amount = amount });
+            def.canCraft = new List<InventoryItemAuthoring.CraftingObject>();
+            foreach (var (item, _, _, _) in Items)
+                def.canCraft.Add(new InventoryItemAuthoring.CraftingObject { objectName = item, amount = 1 });
+            def.relatedWorkbenches = new List<string>();
+            def.refreshRelatedWorkbenchTitles = false;
+            using (var so = new SerializedObject(def))
+            {
+                ScriptableDataEditorUtility.SetDataBlock(so.FindProperty("assetRef"), skin);
+                // Crafting window title = the bench's own name.
+                var titles = so.FindProperty("titles");
+                titles.arraySize = 1;
+                titles.GetArrayElementAtIndex(0).FindPropertyRelative("mTerm").stringValue = "Items/" + BenchId;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorUtility.SetDirty(def);
+            Log($"Wrote WorkbenchDefinition {BenchDefinitionPath} ({BenchId})");
         }
 
         // ---- Remove the original single "FriendshipRing" (replaced by pink + blue) -------
