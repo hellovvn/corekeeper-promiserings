@@ -50,18 +50,18 @@ namespace PromiseRingsSetup
         // Named after gemstones; id = the colour part of the item ID, title = how players see it.
         internal static readonly (string id, string title, Rarity rarity, Color glow)[] Colours =
         {
-            ("RoseQuartz", "Rose Quartz", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
-            ("Sapphire", "Sapphire", Rarity.Epic, new Color(0.45f, 0.62f, 1f)),
-            ("Emerald", "Emerald", Rarity.Epic, new Color(0.45f, 0.95f, 0.65f)),
-            ("Citrine", "Citrine", Rarity.Epic, new Color(1f, 0.86f, 0.45f)),
-            ("Amethyst", "Amethyst", Rarity.Epic, new Color(0.75f, 0.55f, 1f)),
-            ("Turquoise", "Turquoise", Rarity.Epic, new Color(0.45f, 1f, 0.95f)),
             ("Ruby", "Ruby", Rarity.Epic, new Color(1f, 0.45f, 0.55f)),
-            ("Tanzanite", "Tanzanite", Rarity.Epic, new Color(0.72f, 0.7f, 1f)),
-            ("Onyx", "Onyx", Rarity.Epic, new Color(0.7f, 0.68f, 0.82f)),
+            ("FireOpal", "Fire Opal", Rarity.Epic, new Color(1f, 0.7f, 0.4f)),
+            ("Citrine", "Citrine", Rarity.Epic, new Color(1f, 0.86f, 0.45f)),
+            ("RoseQuartz", "Rose Quartz", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
             ("Pearl", "Pearl", Rarity.Epic, new Color(1f, 0.97f, 0.96f)),
             ("Diamond", "Diamond", Rarity.Epic, new Color(0.78f, 0.92f, 1f)),
-            ("FireOpal", "Fire Opal", Rarity.Epic, new Color(1f, 0.7f, 0.4f)),
+            ("Emerald", "Emerald", Rarity.Epic, new Color(0.45f, 0.95f, 0.65f)),
+            ("Turquoise", "Turquoise", Rarity.Epic, new Color(0.45f, 1f, 0.95f)),
+            ("Sapphire", "Sapphire", Rarity.Epic, new Color(0.45f, 0.62f, 1f)),
+            ("Amethyst", "Amethyst", Rarity.Epic, new Color(0.75f, 0.55f, 1f)),
+            ("Tanzanite", "Tanzanite", Rarity.Epic, new Color(0.72f, 0.7f, 1f)),
+            ("Onyx", "Onyx", Rarity.Epic, new Color(0.7f, 0.68f, 0.82f)),
         };
 
         internal static string ItemName(string shape, string colour) => $"PromiseRing{shape}{colour}";

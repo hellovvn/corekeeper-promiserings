@@ -28,8 +28,9 @@ shapes (heart, star, moon, bow, music note) and twelve gemstone colours.
 For quick testing you can also spawn the rings with the game's console:
 `spawnByName PromiseRing<Shape><Colour> 1`, e.g. `spawnByName PromiseRingStarCitrine 1`, and
 the bench with `spawnByName PromiseRingsKeepsakeBench 1`.
-Shapes: `Heart`, `Star`, `Moon`, `Bow`, `Note`; colours: `RoseQuartz`, `Sapphire`, `Emerald`,
-`Citrine`, `Amethyst`, `Turquoise`, `Ruby`, `Tanzanite`, `Onyx`, `Pearl`, `Diamond`, `FireOpal`. While the mod is in development (test mode) the rings and the bench are
+Shapes: `Heart`, `Star`, `Moon`, `Bow`, `Note`; colours: `Ruby`, `FireOpal`,
+`Citrine`, `RoseQuartz`, `Pearl`, `Diamond`, `Emerald`, `Turquoise`, `Sapphire`, `Amethyst`,
+`Tanzanite`, `Onyx`. While the mod is in development (test mode) the rings and the bench are
 also free to craft.
 
 The mod is marked **required for multiplayer**: everyone in the world needs it.
