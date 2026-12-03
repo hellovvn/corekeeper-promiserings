@@ -437,7 +437,7 @@ namespace PromiseRings
                         Say("Your partner isn't carrying their ring");
                         break;
                     case PromiseRingTeleportRpc.Result.AlreadyTogether:
-                        Say($"Already close to {msg.partnerName}");
+                        Say("Already close to your partner");
                         break;
                     case PromiseRingTeleportRpc.Result.BondWaiting:
                         Say("Use your rings together to bond them");
