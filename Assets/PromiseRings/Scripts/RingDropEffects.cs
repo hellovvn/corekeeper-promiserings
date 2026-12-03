@@ -23,7 +23,7 @@ namespace PromiseRings
         // The beam is drawn additively, so any channel left on adds white: each tint keeps its
         // weakest channel near zero, like the game's gold (which has no blue at all). The
         // strongest channel sets the brightness (1 = as bright as the game's gold beam).
-        public static readonly Color[] Tints =
+        static readonly Color[] Tints =
         {
             new Color(1f, 0.08f, 0.5f, 1f),    // Rose Quartz
             new Color(0.03f, 0.25f, 1f, 1f),   // Sapphire

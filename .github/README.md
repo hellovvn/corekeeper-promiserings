@@ -77,9 +77,6 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
 & $unity -batchmode -projectPath . -executeMethod PromiseRingsSetup.Setup.BuildAndInstall -quit -logFile build.log
 ```
 
-`PromiseRingsSetup.Setup.CreateAndBuild` does steps 2 and 3 in one go, with the editor tests in
-between ([docs/TESTING.md](../docs/TESTING.md), which also has the in-game checklist).
-
 Set `CK_GAME_PATH` if Core Keeper isn't in the default Steam folder. Restart the game after
 installing; mods are only loaded at startup.
 

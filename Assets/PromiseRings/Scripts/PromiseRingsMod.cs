@@ -27,12 +27,12 @@ namespace PromiseRings
         // tools/make_ring_perspective.py --install.
         public static readonly string[] RingShapes = { "Heart", "Star", "Moon", "Bow", "Note" };
         // How each shape is written in the ring's name ("Rose Quartz Music Note Promise Ring").
-        public static readonly string[] RingShapeTitles = { "Heart", "Star", "Moon", "Bow", "Music Note" };
+        static readonly string[] RingShapeTitles = { "Heart", "Star", "Moon", "Bow", "Music Note" };
         // Colours are named after gemstones. RingColours is the part of the item ID,
         // RingColourTitles how players see it (same order).
         public static readonly string[] RingColours =
             { "RoseQuartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Diamond", "FireOpal" };
-        public static readonly string[] RingColourTitles =
+        static readonly string[] RingColourTitles =
             { "Rose Quartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Diamond", "Fire Opal" };
 
         // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarCitrine.
