@@ -20,14 +20,16 @@ namespace PromiseRings
     public static class RingDropEffects
     {
         // Same order as PromiseRingsMod.RingColours. Alpha 0 = keep the game's own colour.
+        // The beam is drawn additively, so any channel left on adds white: each tint keeps its
+        // weakest channel near zero, like the game's gold (which has no blue at all).
         static readonly Color[] Tints =
         {
-            new Color(1f, 0.45f, 0.72f, 1f),   // Pink
-            new Color(0.35f, 0.68f, 1f, 1f),   // Blue
-            new Color(0.42f, 0.92f, 0.48f, 1f), // Green
+            new Color(1f, 0.08f, 0.5f, 1f),    // Pink
+            new Color(0.05f, 0.35f, 1f, 1f),   // Blue
+            new Color(0.1f, 1f, 0.15f, 1f),    // Green
             new Color(0f, 0f, 0f, 0f),         // Yellow: the game's gold
-            new Color(0.72f, 0.48f, 1f, 1f),   // Purple
-            new Color(0.32f, 0.92f, 0.82f, 1f), // Teal
+            new Color(0.55f, 0.08f, 1f, 1f),   // Purple
+            new Color(0f, 1f, 0.75f, 1f),      // Teal
             new Color(1f, 0.25f, 0.28f, 1f),   // Red
         };
 

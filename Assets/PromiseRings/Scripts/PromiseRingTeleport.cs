@@ -434,7 +434,7 @@ namespace PromiseRings
                         });
                         break;
                     case PromiseRingTeleportRpc.Result.NoPartner:
-                        Say("Your partner isn't wearing their ring");
+                        Say("Your partner isn't carrying their ring");
                         break;
                     case PromiseRingTeleportRpc.Result.AlreadyTogether:
                         Say($"Already close to {msg.partnerName}");
@@ -443,7 +443,7 @@ namespace PromiseRings
                         Say("Use your rings together to bond them");
                         break;
                     case PromiseRingTeleportRpc.Result.BondTooFar:
-                        Say($"Partner not within {PromiseRingBond.RangeTiles:0} tiles");
+                        Say($"Partner not within {PromiseRingBond.RangeTiles:0} tiles for bonding");
                         break;
                     case PromiseRingTeleportRpc.Result.Bonded:
                         Say($"Bonded to {msg.partnerName}!");

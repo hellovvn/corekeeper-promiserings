@@ -16,7 +16,7 @@ to that player's partner. Right now any ring pairs with any other.
 - **A bonded ring only answers to its owner.** Using someone else's ring says
   "This ring is bonded to someone else". You can't swap rings.
 - **Teleport** goes only to your own partner, and only if they carry their matching ring
-  ("Your partner isn't wearing their ring" otherwise).
+  ("Your partner isn't carrying their ring" otherwise).
 - **Sweethearts** only applies between bonded partners.
 
 Messages float up from the player in pink, like the game's achievement popups.
