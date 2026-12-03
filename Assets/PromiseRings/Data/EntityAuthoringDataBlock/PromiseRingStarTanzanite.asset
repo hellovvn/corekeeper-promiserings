@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 861898204, guid: 404fb530f12db4741a129c183017f5b5, type: 3}
+  m_Name: PromiseRingStarTanzanite
+  m_EditorClassIdentifier: 
+  m_overload:
+    m_address:
+      m_low: 0
+      m_high: 0
+  m_address:
+    m_low: 7175513371996477049
+    m_high: -1308781544386778728
+  m_dynamicCollections:
+    m_list: []
+  prefab: {fileID: 3575358368462844384, guid: 0b410d6440d2c174e81737006b77a492, type: 3}
+  references:
+    version: 2
+    RefIds: []

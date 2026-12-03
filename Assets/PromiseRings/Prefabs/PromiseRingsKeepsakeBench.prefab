@@ -561,19 +561,27 @@ MonoBehaviour:
   showLoopEffectOnOutputSlot: 0
   allInventoryIsForSingleCraft: 0
   canCraftObjects:
-  - objectName: PromiseRingHeartPink
+  - objectName: PromiseRingHeartRoseQuartz
     amount: 1
-  - objectName: PromiseRingHeartBlue
+  - objectName: PromiseRingHeartSapphire
     amount: 1
-  - objectName: PromiseRingHeartGreen
+  - objectName: PromiseRingHeartEmerald
     amount: 1
-  - objectName: PromiseRingHeartYellow
+  - objectName: PromiseRingHeartCitrine
     amount: 1
-  - objectName: PromiseRingHeartPurple
+  - objectName: PromiseRingHeartAmethyst
     amount: 1
-  - objectName: PromiseRingHeartTeal
+  - objectName: PromiseRingHeartTurquoise
     amount: 1
-  - objectName: PromiseRingHeartRed
+  - objectName: PromiseRingHeartRuby
+    amount: 1
+  - objectName: PromiseRingHeartTanzanite
+    amount: 1
+  - objectName: PromiseRingHeartOnyx
+    amount: 1
+  - objectName: PromiseRingHeartPearl
+    amount: 1
+  - objectName: PromiseRingHeartFireOpal
     amount: 1
   includeCraftedObjectsFromBuildings:
   - PromiseRingsKeepsakeBench2

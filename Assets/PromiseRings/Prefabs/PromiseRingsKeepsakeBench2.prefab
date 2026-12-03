@@ -555,19 +555,27 @@ MonoBehaviour:
   showLoopEffectOnOutputSlot: 0
   allInventoryIsForSingleCraft: 0
   canCraftObjects:
-  - objectName: PromiseRingStarPink
+  - objectName: PromiseRingStarRoseQuartz
     amount: 1
-  - objectName: PromiseRingStarBlue
+  - objectName: PromiseRingStarSapphire
     amount: 1
-  - objectName: PromiseRingStarGreen
+  - objectName: PromiseRingStarEmerald
     amount: 1
-  - objectName: PromiseRingStarYellow
+  - objectName: PromiseRingStarCitrine
     amount: 1
-  - objectName: PromiseRingStarPurple
+  - objectName: PromiseRingStarAmethyst
     amount: 1
-  - objectName: PromiseRingStarTeal
+  - objectName: PromiseRingStarTurquoise
     amount: 1
-  - objectName: PromiseRingStarRed
+  - objectName: PromiseRingStarRuby
+    amount: 1
+  - objectName: PromiseRingStarTanzanite
+    amount: 1
+  - objectName: PromiseRingStarOnyx
+    amount: 1
+  - objectName: PromiseRingStarPearl
+    amount: 1
+  - objectName: PromiseRingStarFireOpal
     amount: 1
   includeCraftedObjectsFromBuildings: []
   extractableType: 0
