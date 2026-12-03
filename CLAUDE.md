@@ -125,6 +125,18 @@ craft (`TestModeFreeCrafting.cs`).
   Use a Harmony patch on a public method instead (e.g. buff icon via `ConditionsTable.GetConditionInfo` postfix).
 - A mod slot type gets no held sprite from the game; `IModEquipmentSlot.UpdateSlotVisuals`
   draws it (`carryablePlaceItemSprite` = `smallIcon`, as `ActivatePlaceItemSprite` does).
+- Per-item data (milestone 7): `InventoryAuxDataSystem` (`World.GetExistingSystemManaged`, `.SystemData`)
+  with `InventoryAuxDataSystemExtensions.TryGetExtraInventoryData` / `SetOrAllocateComponentData(aux, em, ref index, data)`
+  on `ContainedObjectsBuffer.auxDataIndex` (0 = none; allocating creates entities, so re-fetch buffers).
+  Saved with the world and the character's inventory. A ring uses `MealsEatenCD` (bond) and `NameCD`
+  (`FixedString64Bytes`, shown instead of the item name by `PlayerController.GetObjectName`).
+- `PlayerGhost.playerGuid` is the character's GUID (`SaveManager.GetCharacterGuid` in `StartGameRPC`).
+  `PlayerGhost.onlineName` is empty in a solo world; the character name is
+  `PlayerCustomizationCD.customization.name`. Held slot: `EquippedObjectCD.equippedSlotIndex`.
+- Floating text: `Manager.text.SpawnCoolText(..., TextManager.FontFace.boldSmall, ...)` at
+  `player.center`. `SpawnAchievementText` ignores the colour and is large.
+  Tooltip description lines: Harmony postfix on `InventorySlotUI.GetHoverDescription`
+  (one colour per line). The inventory trash slot deletes items.
 
 ## Working with the user
 

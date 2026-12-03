@@ -17,9 +17,10 @@ namespace PromiseRings
     /// client can't teleport on its own. It goes like this:
     ///
     ///   1. <see cref="PromiseRingServerSystem"/> (host) keeps a list of every player carrying a
-    ///      ring anywhere in their inventory, and where they stand.
-    ///   2. A player right-clicks a held ring. <see cref="PromiseRingLogic"/> (on the host) picks
-    ///      the nearest other ring carrier, starts the 5-minute cooldown and queues a request.
+    ///      ring anywhere in their inventory, where they stand, and which bonds they carry.
+    ///   2. A player right-clicks a held ring. <see cref="PromiseRingLogic"/> (on the host) checks
+    ///      that it's their own bonded ring (milestone 7), finds the player wearing its match,
+    ///      starts the 5-minute cooldown and queues a request.
     ///   3. The host system sends that player's game a <see cref="PromiseRingTeleportRpc"/> with
     ///      the destination.
     ///   4. <see cref="PromiseRingClientSystem"/> (on that player's game) asks the game to
@@ -42,9 +43,24 @@ namespace PromiseRings
 
         public struct Carrier
         {
-            public Entity player;
-            public float2 position; // world x, z (tiles)
+            public Entity player;      // Entity.Null for a ring lying on the ground (test mode)
+            public Entity holder;      // whose inventory holds the ring in hand (the player, or the dropped item)
+            public float2 position;    // world x, z (tiles)
+            public float3 position3;   // world position
             public FixedString32Bytes name;
+
+            // Milestone 7. key = this player's key (a dropped ring: its owner's key).
+            // partners = partner keys of the bonded rings this player owns and carries.
+            public uint key;
+            public FixedList32Bytes<uint> partners;
+
+            // The ring in hand, if any.
+            public bool holdsRing;
+            public ObjectID heldObject;
+            public int heldSlot;
+            public int heldBond; // 0 = not bonded
+
+            public bool HoldsUnbondedRing => holdsRing && heldBond == 0;
         }
 
         public struct Request
@@ -64,22 +80,46 @@ namespace PromiseRings
         internal static void Reset()
         {
             carriers = Array.Empty<Carrier>();
+            PromiseRingBond.Reset();
             while (Requests.TryDequeue(out _)) { }
             lock (lastNoPartnerMessage) lastNoPartnerMessage.Clear();
         }
 
-        /// <summary>Nearest ring carrier other than <paramref name="self"/>. Host only.</summary>
-        public static bool TryFindPartner(Entity self, float2 from, out Carrier partner)
+        /// <summary>This player's entry in the carrier list (as of the host's last update).</summary>
+        public static bool TryGetCarrier(Entity player, out Carrier carrier)
         {
-            partner = default;
-            float best = float.MaxValue;
+            foreach (var c in carriers)
+                if (c.player == player) { carrier = c; return true; }
+            carrier = default;
+            return false;
+        }
+
+        /// <summary>
+        /// The one wearing the match of <paramref name="me"/>'s held, bonded ring: the carrier
+        /// with the ring's partner key who carries their own ring bonded back to us. Host only.
+        /// </summary>
+        public static bool TryFindPartner(in Carrier me, out Carrier partner)
+        {
+            uint partnerKey = PromiseRingBond.Partner(me.heldBond);
             foreach (var c in carriers)
             {
-                if (c.player == self) continue;
-                float d = math.distancesq(c.position, from);
-                if (d < best) { best = d; partner = c; }
+                if (c.player == me.player) continue;
+                if (c.key == partnerKey && Has(c.partners, me.key)) { partner = c; return true; }
             }
-            return best < float.MaxValue;
+            partner = default;
+            return false;
+        }
+
+        /// <summary>Whether two carriers wear each other's bonded rings.</summary>
+        public static bool AreBonded(in Carrier a, in Carrier b) =>
+            a.key != 0 && b.key != 0 && Has(a.partners, b.key) && Has(b.partners, a.key);
+
+        // FixedList.Contains needs a writable list; this takes a copy.
+        static bool Has(FixedList32Bytes<uint> list, uint value)
+        {
+            for (int i = 0; i < list.Length; i++)
+                if (list[i] == value) return true;
+            return false;
         }
 
         internal static void QueueTeleport(Entity player, Carrier partner) =>
@@ -95,12 +135,12 @@ namespace PromiseRings
             });
 
         /// <summary>Tells the player why nothing happened (rate-limited, as right-click repeats every tick).</summary>
-        internal static void QueueNotice(Entity player, PromiseRingTeleportRpc.Result result, FixedString32Bytes partnerName = default)
+        internal static void QueueNotice(Entity player, PromiseRingTeleportRpc.Result result, FixedString32Bytes partnerName = default, bool force = false)
         {
             var now = DateTime.UtcNow;
             lock (lastNoPartnerMessage)
             {
-                if (lastNoPartnerMessage.TryGetValue(player, out var last) &&
+                if (!force && lastNoPartnerMessage.TryGetValue(player, out var last) &&
                     (now - last).TotalSeconds < NoPartnerMessageInterval) return;
                 lastNoPartnerMessage[player] = now;
             }
@@ -115,7 +155,7 @@ namespace PromiseRings
     /// <summary>Host → one player's game: "teleport here" (or why not).</summary>
     public struct PromiseRingTeleportRpc : IRpcCommand
     {
-        public enum Result : byte { Teleport, NoPartner, AlreadyTogether }
+        public enum Result : byte { Teleport, NoPartner, AlreadyTogether, BondWaiting, BondTooFar, Bonded, NotYourRing }
 
         public Result result;
         public float2 position;
@@ -130,6 +170,8 @@ namespace PromiseRings
         readonly List<ObjectID> ringIds = new List<ObjectID>();
         readonly PromiseRingEffectsHost effects = new PromiseRingEffectsHost();
         readonly Sweethearts.Host sweethearts = new Sweethearts.Host();
+        readonly PromiseRingBond.Host bonds = new PromiseRingBond.Host();
+        InventoryAuxDataSystem auxSystem; // the game's per-item extra data (milestone 7)
 
         // Plain EntityQuery, not SystemAPI.Query: the game's mod loader only rewrites SystemAPI
         // calls inside OnUpdate itself, and they throw anywhere else.
@@ -155,6 +197,7 @@ namespace PromiseRings
             });
             healthChangeQuery = GetEntityQuery(ComponentType.ReadWrite<HealthChangeBuffer>());
             PromiseRingTeleport.Reset();
+            Debug.Log($"[PromiseRings] Host system created in {World.Name}");
         }
 
         protected override void OnDestroy()
@@ -162,6 +205,7 @@ namespace PromiseRings
             PromiseRingTeleport.Reset();
             effects.Clear();
             sweethearts.Clear();
+            bonds.Clear();
         }
 
         protected override void OnUpdate()
@@ -177,24 +221,62 @@ namespace PromiseRings
                 }
             }
 
-            // 1. Who is carrying a ring, and where.
+            if (auxSystem == null) auxSystem = World.GetExistingSystemManaged<InventoryAuxDataSystem>();
+            if (auxSystem == null) return;
+            var aux = auxSystem.SystemData;
+
+            // 1. Who is carrying a ring, where, and which bonds they carry.
             var list = new List<PromiseRingTeleport.Carrier>();
             playerQuery.CompleteDependency();
             var players = playerQuery.ToEntityArray(Allocator.Temp);
             foreach (var entity in players)
             {
-                if (!HasRing(EntityManager.GetBuffer<ContainedObjectsBuffer>(entity, true))) continue;
-                var p = EntityManager.GetComponentData<LocalTransform>(entity).Position;
-                list.Add(new PromiseRingTeleport.Carrier
+                var ghost = EntityManager.GetComponentData<PlayerGhost>(entity);
+                var carrier = new PromiseRingTeleport.Carrier
                 {
                     player = entity,
-                    position = new float2(p.x, p.z),
-                    name = EntityManager.GetComponentData<PlayerGhost>(entity).onlineName,
-                });
+                    holder = entity,
+                    name = PlayerName(entity, ghost),
+                    key = PromiseRingBond.PlayerKey(ghost.playerGuid),
+                    heldSlot = -1,
+                };
+                var inventory = EntityManager.GetBuffer<ContainedObjectsBuffer>(entity, true);
+                bool hasRing = false;
+                for (int i = 0; i < inventory.Length; i++)
+                {
+                    if (!IsRing(inventory[i].objectID)) continue;
+                    hasRing = true;
+                    int bond = PromiseRingBond.Read(EntityManager, aux, inventory[i]);
+                    if (bond != 0 && PromiseRingBond.Owner(bond) == carrier.key && carrier.partners.Length < carrier.partners.Capacity)
+                        carrier.partners.Add(PromiseRingBond.Partner(bond));
+                }
+                if (!hasRing) continue;
+
+                // The ring in hand: the hotbar slot the player has selected.
+                if (EntityManager.HasComponent<EquippedObjectCD>(entity))
+                {
+                    int slot = EntityManager.GetComponentData<EquippedObjectCD>(entity).equippedSlotIndex;
+                    if (slot >= 0 && slot < inventory.Length && IsRing(inventory[slot].objectID))
+                    {
+                        carrier.holdsRing = true;
+                        carrier.heldSlot = slot;
+                        carrier.heldObject = inventory[slot].objectID;
+                        carrier.heldBond = PromiseRingBond.Read(EntityManager, aux, inventory[slot]);
+                    }
+                }
+
+                var p = EntityManager.GetComponentData<LocalTransform>(entity).Position;
+                carrier.position = new float2(p.x, p.z);
+                carrier.position3 = p;
+                list.Add(carrier);
             }
             players.Dispose();
-            if (PromiseRingTeleport.TestMode) AddDroppedRings(list);
+            if (PromiseRingTeleport.TestMode) AddDroppedRings(list, aux);
             PromiseRingTeleport.SetCarriers(list.ToArray());
+
+            // 1b. Milestone 7: bond players who used unbonded rings together.
+            bonds.Update(EntityManager, aux, list, effects, World.Time.ElapsedTime);
+            bonds.RefreshNames(EntityManager, aux, list, IsRing, World.Time.ElapsedTime);
 
             // 2. Send queued teleports / notices to the player who used the ring.
             while (PromiseRingTeleport.Requests.TryDequeue(out var request))
@@ -228,10 +310,12 @@ namespace PromiseRings
         // ObjectID.DroppedItem that holds the actual item in its ContainedObjectsBuffer (that's
         // what the game's DroppedItem visual reads). Scanning every object is slow-ish, so only
         // do it twice a second and reuse the result in between.
+        // Milestone 7: a dropped ring stands in for a partner. An unbonded one can be bonded with
+        // (as if its owner used it at the same time); a bonded one acts as the player it belongs to.
         readonly List<PromiseRingTeleport.Carrier> droppedRings = new List<PromiseRingTeleport.Carrier>();
         double nextDroppedScan;
 
-        void AddDroppedRings(List<PromiseRingTeleport.Carrier> list)
+        void AddDroppedRings(List<PromiseRingTeleport.Carrier> list, InventoryAuxDataSystemDataCD aux)
         {
             var now = World.Time.ElapsedTime;
             if (now >= nextDroppedScan)
@@ -244,14 +328,29 @@ namespace PromiseRings
                 for (int i = 0; i < objects.Length; i++)
                 {
                     if (objects[i].objectID != ObjectID.DroppedItem) continue;
-                    if (!HasRing(EntityManager.GetBuffer<ContainedObjectsBuffer>(entities[i], true))) continue;
-                    var p = EntityManager.GetComponentData<LocalTransform>(entities[i]).Position;
-                    droppedRings.Add(new PromiseRingTeleport.Carrier
+                    var contents = EntityManager.GetBuffer<ContainedObjectsBuffer>(entities[i], true);
+                    for (int slot = 0; slot < contents.Length; slot++)
                     {
-                        player = Entity.Null,
-                        position = new float2(p.x, p.z),
-                        name = "a dropped ring (test)",
-                    });
+                        if (!IsRing(contents[slot].objectID)) continue;
+                        int bond = PromiseRingBond.Read(EntityManager, aux, contents[slot]);
+                        var p = EntityManager.GetComponentData<LocalTransform>(entities[i]).Position;
+                        var ring = new PromiseRingTeleport.Carrier
+                        {
+                            player = Entity.Null,
+                            holder = entities[i],
+                            position = new float2(p.x, p.z),
+                            position3 = p,
+                            name = "a dropped ring (test)",
+                            key = PromiseRingBond.Owner(bond),
+                            holdsRing = true,
+                            heldObject = contents[slot].objectID,
+                            heldSlot = slot,
+                            heldBond = bond,
+                        };
+                        if (bond != 0) ring.partners.Add(PromiseRingBond.Partner(bond));
+                        droppedRings.Add(ring);
+                        break;
+                    }
                 }
                 entities.Dispose();
                 objects.Dispose();
@@ -268,14 +367,19 @@ namespace PromiseRings
             return e;
         }
 
-        bool HasRing(DynamicBuffer<ContainedObjectsBuffer> inventory)
+        bool IsRing(ObjectID id) => id != ObjectID.None && ringIds.Contains(id);
+
+        // The character's name (PlayerCustomizationCD). PlayerGhost.onlineName is empty in a
+        // solo world, so it's only the fallback.
+        FixedString32Bytes PlayerName(Entity player, in PlayerGhost ghost)
         {
-            for (int i = 0; i < inventory.Length; i++)
+            if (EntityManager.HasComponent<PlayerCustomizationCD>(player))
             {
-                var id = inventory[i].objectID;
-                if (id != ObjectID.None && ringIds.Contains(id)) return true;
+                var name = EntityManager.GetComponentData<PlayerCustomizationCD>(player).customization.name;
+                if (name.Length > 0) return name;
             }
-            return false;
+            if (ghost.onlineName.Length > 0) return ghost.onlineName;
+            return "Player";
         }
     }
 
@@ -290,6 +394,7 @@ namespace PromiseRings
         {
             rpcQuery = GetEntityQuery(ComponentType.ReadOnly<PromiseRingTeleportRpc>(), ComponentType.ReadOnly<ReceiveRpcCommandRequest>());
             RequireForUpdate(rpcQuery);
+            Debug.Log($"[PromiseRings] Client system created in {World.Name}");
         }
 
         protected override void OnUpdate()
@@ -298,6 +403,15 @@ namespace PromiseRings
             EntityManager.DestroyEntity(rpcQuery);
 
             foreach (var msg in messages)
+            {
+                try { Handle(msg); }
+                catch (Exception e) { Debug.LogError($"[PromiseRings] Client failed to handle {msg.result}: {e}"); }
+            }
+            messages.Dispose();
+        }
+
+        static void Handle(PromiseRingTeleportRpc msg)
+        {
             {
                 switch (msg.result)
                 {
@@ -317,14 +431,51 @@ namespace PromiseRings
                         });
                         break;
                     case PromiseRingTeleportRpc.Result.NoPartner:
-                        Debug.Log("[PromiseRings] Nobody else is carrying a Promise Ring");
+                        Say("Your partner isn't wearing their ring");
                         break;
                     case PromiseRingTeleportRpc.Result.AlreadyTogether:
-                        Debug.Log($"[PromiseRings] Already next to {msg.partnerName}");
+                        Say($"Already next to {msg.partnerName}");
+                        break;
+                    case PromiseRingTeleportRpc.Result.BondWaiting:
+                        Say("Use your rings together to bond them");
+                        break;
+                    case PromiseRingTeleportRpc.Result.BondTooFar:
+                        Say($"Partner not within {PromiseRingBond.RangeTiles:0} tiles");
+                        break;
+                    case PromiseRingTeleportRpc.Result.Bonded:
+                        Say($"Bonded to {msg.partnerName}!");
+                        break;
+                    case PromiseRingTeleportRpc.Result.NotYourRing:
+                        Say("This ring is bonded to someone else");
                         break;
                 }
             }
-            messages.Dispose();
+        }
+
+        // Milestone 7: a short pink text that floats up a little from the player and fades.
+        // Same call as the game's achievement popups (TextManager.SpawnAchievementText), but with
+        // the small bold font and a slow, short rise so it stays near the middle of the screen.
+        static void Say(string text)
+        {
+            Debug.Log($"[PromiseRings] {text}");
+            var player = Manager.main != null ? Manager.main.player : null;
+            if (player == null || Manager.text == null)
+            {
+                Debug.LogWarning("[PromiseRings] No local player or text manager to show the message");
+                return;
+            }
+            try
+            {
+                Manager.text.SpawnCoolText(text, player.center, PromiseRingEffects.RingPink, TextManager.FontFace.boldSmall,
+                    gravity: -3f, initialVelocity: 3f, lifetime: 2.5f, fadeInTime: 0.12f, fadeOutTime: 0.8f,
+                    bounceIntensity: 1.5f, blinkFrequency: 25f, blinkSmoothness: 0.3f, minBlinkTransparency: 0.2f,
+                    minVelocity: 0.2f, maxVelocity: 100f);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[PromiseRings] Small text failed, using the achievement text: {e}");
+                Manager.text.SpawnAchievementText(text, player.center, PromiseRingEffects.RingPink);
+            }
         }
     }
 }

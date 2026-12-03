@@ -15,12 +15,14 @@ namespace PromiseRings
     /// </summary>
     public class PromiseRingsMod : IMod
     {
-        public const string Version = "0.7.0";
+        public const string Version = "0.9.0";
 
         // Every stone shape comes in every colour (30 rings). Must match the setup script
         // (PromiseRingsSetup.Setup.ItemName) and the sprite names from
         // tools/make_ring_perspective.py --install.
         public static readonly string[] RingShapes = { "Heart", "Star", "Moon", "Bow", "Note" };
+        // How each shape is written in the ring's name ("Pink Music Note Promise Ring").
+        static readonly string[] RingShapeTitles = { "Heart", "Star", "Moon", "Bow", "Music Note" };
         public static readonly string[] RingColours = { "Pink", "Blue", "Green", "Yellow", "Purple", "Teal" };
 
         // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarYellow.
@@ -29,16 +31,31 @@ namespace PromiseRings
             "PromiseRing" + shape + colour;
 
         // Any of these counts as "a Promise Ring"; any ring pairs with any other.
-        public static readonly string[] RingObjectNames = AllRingObjectNames();
+        public static readonly string[] RingObjectNames = AllRings(false);
 
-        static string[] AllRingObjectNames()
+        // Display names, in the same order (a bonded ring is shown as "<owner>'s <name>").
+        // Must match the item titles in the setup script: "<Colour> <Shape> Promise Ring".
+        public static readonly string[] RingDisplayNames = AllRings(true);
+
+        static string[] AllRings(bool displayNames)
         {
             var names = new string[RingShapes.Length * RingColours.Length];
             int i = 0;
-            foreach (var shape in RingShapes)
+            for (int s = 0; s < RingShapes.Length; s++)
                 foreach (var colour in RingColours)
-                    names[i++] = RingObjectName(shape, colour);
+                    names[i++] = displayNames
+                        ? colour + " " + RingShapeTitles[s] + " Promise Ring"
+                        : RingObjectName(RingShapes[s], colour);
             return names;
+        }
+
+        /// <summary>Index of <paramref name="id"/> in <see cref="RingObjectNames"/>, or -1 if it isn't a ring.</summary>
+        public static int RingIndex(ObjectID id)
+        {
+            if (id == ObjectID.None) return -1;
+            for (int i = 0; i < RingObjectNames.Length; i++)
+                if (API.Authoring.GetObjectID(RingObjectNames[i]) == id) return i;
+            return -1;
         }
 
         // Runs very early, before game content is set up.

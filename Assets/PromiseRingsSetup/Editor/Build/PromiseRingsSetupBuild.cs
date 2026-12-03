@@ -74,7 +74,7 @@ namespace PromiseRingsSetup
         // Mod name of CoreLib, as listed in its own metadata. The game loads it before us.
         const string CoreLibModName = "CoreLib";
         // Old items, removed if still present: the original single ring, and the pink and blue
-        // rings from before milestone 7 (now PromiseRingHeartPink / PromiseRingHeartBlue).
+        // rings from before milestone 9 (now PromiseRingHeartPink / PromiseRingHeartBlue).
         static readonly string[] LegacyItems = { "FriendshipRing", "FriendshipRingPink", "FriendshipRingBlue" };
 
         static string PrefabPath(string item) => $"{ModDir}/Prefabs/{item}.prefab";
@@ -82,8 +82,9 @@ namespace PromiseRingsSetup
 
         const string Description =
             "\"Wherever you are, I'll find you.\"\n" +
-            "Hold and use (right-click) to be carried to the side of the one who wears its match, however far apart you've wandered. The ring rests for 5 minutes after.\n" +
-            "Sweethearts: while your hearts are within 10 tiles of each other, you both slowly heal.";
+            "Stand beside the one you love and use your rings together to bind them as one.\n" +
+            "Once bound, it teleports you to your partner's side, however far apart you've wandered. (Cooldown: 5 minutes)\n" +
+            "While your hearts are close, you both slowly heal.";
 
         // The game's 13 LanguageDataBlock addresses (low, high), copied from the SDK's
         // official Examples (Workbench/Data/TextDataBlock/Items/MyNewSword1.asset).
