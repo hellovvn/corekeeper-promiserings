@@ -93,7 +93,9 @@ craft (`TestModeFreeCrafting.cs`).
   `EntityAuthoringDataBlock` + `TextDataBlock` under header `Items`, named after the termKey.
 - `InventoryItemAuthoring.icon` = inventory/hotbar sprite; `smallIcon` = held/dropped sprite.
   Held items are drawn without partial alpha, so drawn auras only go on `icon`.
-- Name colour comes from rarity: Epic = pink/purple, Rare = blue.
+- Name colour comes from rarity: Epic = pink/purple, Rare = blue. Legendary items can never be
+  trashed (UI `InventorySlotUI.TryingToPlaceItemShouldShowError` and host `InventoryUtility.CanIncinerate`),
+  so every ring is Epic. A dropped item's beam + chime is `DroppedItem.LegendaryEffects` / `IsLegendary`.
 - `LightSourceAuthoring.glowsWhenHeldInHand` becomes `ActAsLightSourceWhenHeldInHandCD` with
   `range = round(intensity)`, a radius in **tiles**. It's merged with the player's other glow
   sources, weighted by range². Other accessories can override it, which is accepted.

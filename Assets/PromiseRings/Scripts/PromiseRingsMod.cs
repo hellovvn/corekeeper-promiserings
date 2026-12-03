@@ -100,6 +100,25 @@ namespace PromiseRings
         // bench pages here, unless CoreLib already did (it registers all of them in that case).
         // The module builds them synchronously inside LoadSubmodule, as hidden copies of its
         // template prefab, which Resources.FindObjectsOfTypeAll finds.
+        // Diagnostic (the bench couldn't be spawned): once the world runs, does the game know the
+        // bench, and is it in the game's list of item definitions (EntityAuthoringDataBlocks)?
+        public static void LogKeepsakeBenchState()
+        {
+            Debug.Log($"[PromiseRings] Check: {RingObjectNames[0]} has ObjectID {API.Authoring.GetObjectID(RingObjectNames[0])}, " +
+                      $"{KeepsakeBenchId} has ObjectID {API.Authoring.GetObjectID(KeepsakeBenchId)}");
+            int blocks = 0;
+            foreach (var block in ScriptableData.GetDataBlocks<EntityAuthoringDataBlock>())
+            {
+                if (block == null) continue;
+                var authoring = block.prefab != null ? block.prefab.GetComponent<ObjectAuthoring>() : null;
+                var name = authoring != null ? authoring.objectName : null;
+                if (name == null || !name.StartsWith(KeepsakeBenchId)) continue;
+                blocks++;
+                Debug.Log($"[PromiseRings] Check: data block '{block.name}' -> {name}, prefab active {block.prefab.activeSelf}");
+            }
+            Debug.Log($"[PromiseRings] Check: {blocks} Keepsake Bench data block(s)");
+        }
+
         static void RegisterKeepsakeBenches()
         {
             var all = Resources.FindObjectsOfTypeAll<SupportsCoreLib>();

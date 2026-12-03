@@ -85,8 +85,25 @@ namespace PromiseRings
             [HarmonyPostfix]
             public static void Postfix(DroppedItem __instance, ref bool __result)
             {
-                if (!__result && __instance != null && showingRing.Contains(__instance.GetInstanceID()))
-                    __result = true;
+                if (__result || __instance == null) return;
+                // The chime plays as the item lands, which can be before UpdateAndShow has run
+                // for it, so read the dropped item straight from its entity (as IsLegendary does).
+                if (showingRing.Contains(__instance.GetInstanceID())) { __result = true; return; }
+                try
+                {
+                    var world = __instance.world;
+                    var entity = __instance.entity;
+                    if (world == null || !world.IsCreated) return;
+                    var em = world.EntityManager;
+                    if (!em.Exists(entity) || !em.HasBuffer<ContainedObjectsBuffer>(entity)) return;
+                    var contents = em.GetBuffer<ContainedObjectsBuffer>(entity, true);
+                    if (contents.Length > 0 && PromiseRingsMod.RingIndex(contents[0].objectID) >= 0)
+                        __result = true;
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning($"[PromiseRings] Drop chime check failed: {e.Message}");
+                }
             }
         }
 

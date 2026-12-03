@@ -34,20 +34,21 @@ namespace PromiseRingsSetup
         {
             ("Heart", "Heart"), ("Star", "Star"), ("Moon", "Moon"), ("Bow", "Bow"), ("Note", "Music Note"),
         };
-        // Rarity sets the name colour in the tooltip: Epic = pink/purple, Rare = blue
-        // (both seen in game); Uncommon (green) and Legendary (orange) not checked in game yet.
+        // Rarity sets the name colour in the tooltip. Every ring is Epic (pink/purple name):
+        // the game never lets Legendary items be trashed, and the user wants one name colour.
         // Glow = the game's LightSourceAuthoring "glows when held in hand" light, like glowing
         // plants, in a soft version of the stone's colour (fully saturated was far too strong
-        // in game). No drawn aura on the icon.
+        // in game). No drawn aura on the icon. The dropped-ring beam is tinted per colour in
+        // Scripts/RingDropEffects.cs.
         static readonly (string id, Rarity rarity, Color glow)[] Colours =
         {
             ("Pink", Rarity.Epic, new Color(1f, 0.66f, 0.82f)),
-            ("Blue", Rarity.Rare, new Color(0.38f, 0.86f, 0.95f)),
-            ("Green", Rarity.Uncommon, new Color(0.56f, 0.95f, 0.6f)),
-            ("Yellow", Rarity.Legendary, new Color(1f, 0.88f, 0.5f)),
+            ("Blue", Rarity.Epic, new Color(0.38f, 0.86f, 0.95f)),
+            ("Green", Rarity.Epic, new Color(0.56f, 0.95f, 0.6f)),
+            ("Yellow", Rarity.Epic, new Color(1f, 0.88f, 0.5f)),
             ("Purple", Rarity.Epic, new Color(0.8f, 0.64f, 1f)),
-            ("Teal", Rarity.Rare, new Color(0.4f, 1f, 0.78f)),
-            ("Red", Rarity.Legendary, new Color(1f, 0.5f, 0.5f)),
+            ("Teal", Rarity.Epic, new Color(0.4f, 1f, 0.78f)),
+            ("Red", Rarity.Epic, new Color(1f, 0.5f, 0.5f)),
         };
 
         static string ItemName(string shape, string colour) => $"PromiseRing{shape}{colour}";

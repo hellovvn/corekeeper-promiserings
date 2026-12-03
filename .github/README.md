@@ -101,8 +101,7 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
 ## Design notes
 
 - **35 items, one per shape and colour:** "<Colour> <Shape> Promise Ring", e.g. "Yellow
-  Star Promise Ring" (`PromiseRingStarYellow`). The rarity sets the name colour (pink and
-  purple Epic, blue and teal Rare, green Uncommon, yellow and red Legendary). A recipe makes one kind
+  Star Promise Ring" (`PromiseRingStarYellow`). Every ring is Epic, so the name shows in pink (Legendary items can't be trashed). Dropped rings get the game's Legendary beam and chime, tinted in the ring's colour. A recipe makes one kind
   of item, so each ring has its own recipe. Any ring can bond with any other.
 - **Bonded pairs:** two players bond their rings by using them at the same time, within 5
   tiles. The bond and both names ("Alex's Pink Heart Promise Ring, bonded to Sam") are stored on the ring item

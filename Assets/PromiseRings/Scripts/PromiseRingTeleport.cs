@@ -169,6 +169,7 @@ namespace PromiseRings
     public partial class PromiseRingServerSystem : SystemBase
     {
         readonly List<ObjectID> ringIds = new List<ObjectID>();
+        bool loggedBenchIds;
         readonly PromiseRingEffectsHost effects = new PromiseRingEffectsHost();
         readonly Sweethearts.Host sweethearts = new Sweethearts.Host();
         readonly PromiseRingBond.Host bonds = new PromiseRingBond.Host();
@@ -221,6 +222,7 @@ namespace PromiseRings
                     if (id != ObjectID.None) ringIds.Add(id);
                 }
             }
+            if (!loggedBenchIds) { loggedBenchIds = true; PromiseRingsMod.LogKeepsakeBenchState(); }
 
             if (auxSystem == null) auxSystem = World.GetExistingSystemManaged<InventoryAuxDataSystem>();
             if (auxSystem == null) return;
