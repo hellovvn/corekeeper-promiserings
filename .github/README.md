@@ -23,7 +23,7 @@ shapes (heart, star, moon, bow, music note) and twelve gemstone colours.
 | 6 | Sweethearts buff: both slowly heal while within 10 tiles, with a buff-bar icon | ✅ done |
 | 7 | Bonded pairs: bond two rings in person; each ring answers only to its owner and leads only to their partner ([notes](../docs/MILESTONE-7.md)) | ✅ done |
 | 8 | **Keepsake Bench**: a placeable bench of its own, the only place to craft the rings; built at the Basic Workbench from 8 Wood + 3 Copper Bar + 5 Fiber ([notes](../docs/MILESTONE-8.md)) | ✅ done |
-| 9 | New silver-band art; five stone shapes in twelve gemstone colours (60 rings), each glowing its own colour and sparkling in it when dropped | 🚧 in progress |
+| 9 | New silver-band art; five stone shapes in twelve gemstone colours (60 rings), each glowing its own colour and sparkling in it when dropped | ✅ done |
 
 For quick testing you can also spawn the rings with the game's console:
 `spawnByName PromiseRing<Shape><Colour> 1`, e.g. `spawnByName PromiseRingStarCitrine 1`, and
