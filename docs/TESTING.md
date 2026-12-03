@@ -20,7 +20,7 @@ Two kinds of testing:
      window titles, and the recipe and page links on page 1 only;
    - the mod scripts pass the game's load-time code check (no `System.Reflection`,
      `AccessTools`, `GetType()` or `#if`);
-   - test mode is still on (until the release PR);
+   - test mode is off (it must never ship on);
    - item IDs and names follow the naming rules, and nothing says "Friendship Ring";
    - the bond names stored on a ring ("Alex & Sam") and the bond keys read back correctly.
 
@@ -32,14 +32,17 @@ Two kinds of testing:
 ## In-game checklist
 
 Test mode makes this possible alone: a dropped ring counts as your partner, the cooldown is
-10 seconds, and the rings and bench are free to craft.
+10 seconds, and the rings and bench are free to craft. It's off in released versions: set
+`PromiseRingTeleport.TestMode = true` for a local test build only, and back to `false`
+before committing (see CLAUDE.md).
 
 ### Loading
 - [ ] Player.log shows `EarlyInit v<version>`, `Registered ring equipment slot` and
       `Keepsake Bench skin set on 5 page(s)`, and no `failed code security verification`.
 
 ### Keepsake Bench
-- [ ] The Basic Workbench lists the Keepsake Bench; crafting it is free.
+- [ ] The Basic Workbench lists the Keepsake Bench; it costs 8 Wood, 3 Copper Bar and 5 Fiber
+      (free in test mode).
 - [ ] `spawnByName PromiseRingsKeepsakeBench 1` also gives one.
 - [ ] Placed, it shows the Keepsake Bench sprites (not CoreLib's plain workbench) in all four
       rotations; picking it up gives it back.
@@ -48,6 +51,7 @@ Test mode makes this possible alone: a dropped ring counts as your partner, the 
 - [ ] The Jewelry Workbenches don't list any ring.
 
 ### Rings
+- [ ] A ring costs 5 Heart Berry and 1 Ancient Gemstone (free in test mode).
 - [ ] Crafting a ring gives that ring; its name is "<Colour> <Shape> Promise Ring" in pink
       (Epic), and the tooltip ends with "Made at the Keepsake Bench." and "Not bonded yet".
 - [ ] Held, each ring glows its own colour.

@@ -198,6 +198,8 @@ namespace PromiseRingsSetup
                 if (settings == null) Fail("CreateNewMod returned null");
                 Log($"Created mod at {ModDir}");
             }
+            // Name shown for the mod in the game's mod list.
+            settings.metadata.displayName = "Promise Rings";
             // = the "Require for multiplayer" toggle (CreateMod.cs sets exactly this)
             settings.metadata.requiredOn = ModMetadata.ModExistsOn.ClientAndServer;
             // = adding CoreLib under "Dependencies" (required): the game refuses to load us

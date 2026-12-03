@@ -32,8 +32,8 @@ namespace PromiseRings
         // TEST MODE, for testing alone: a Promise Ring lying on the ground also counts as a
         // partner, so dropping one ring and using the other teleports you to it. Rings are
         // also free to craft (TestModeFreeCrafting.cs).
-        // Kept ON during development (see CLAUDE.md); set to false only for the Workshop release.
-        public const bool TestMode = true;
+        // OFF in released versions. Turn it on only on a local test build (see CLAUDE.md).
+        public const bool TestMode = false;
 
         // Closer than this (in tiles) counts as "already together": no teleport, no cooldown.
         // Same as the Sweethearts range, so the ring only works once you're out of healing range.
