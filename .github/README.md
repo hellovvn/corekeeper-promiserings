@@ -3,9 +3,9 @@
 A matching pair of rings for two co-op players. Bond your rings together in person, then
 hold yours and use it to be carried to the side of whoever wears its match, and get a small
 **Sweethearts** buff while you're close to each other. Every ring comes in five stone
-shapes (heart, star, moon, bow, music note) and eleven gemstone colours.
+shapes (heart, star, moon, bow, music note) and twelve gemstone colours.
 
-<img src="../tools/PromiseRings_icons_8x.png" width="424" alt="All 55 Promise Ring icons: five stone shapes in rose quartz, sapphire, emerald, citrine, amethyst, turquoise, ruby, tanzanite, onyx, pearl and fire opal">
+<img src="../tools/PromiseRings_icons_8x.png" width="424" alt="All 60 Promise Ring icons: five stone shapes in rose quartz, sapphire, emerald, citrine, amethyst, turquoise, ruby, tanzanite, onyx, pearl, diamond and fire opal">
 
 > Fan-made mod, not affiliated with Pugstorm. This repo contains only the mod's own files.
 > It does **not** include the Core Keeper Mod SDK or any game files. You get those yourself
@@ -23,13 +23,13 @@ shapes (heart, star, moon, bow, music note) and eleven gemstone colours.
 | 6 | Sweethearts buff: both slowly heal while within 10 tiles, with a buff-bar icon | ✅ done |
 | 7 | Bonded pairs: bond two rings in person; each ring answers only to its owner and leads only to their partner ([notes](../docs/MILESTONE-7.md)) | ✅ done |
 | 8 | **Keepsake Bench**: a placeable bench of its own, the only place to craft the rings; built at the Basic Workbench from 8 Wood + 3 Copper Bar + 5 Fiber ([notes](../docs/MILESTONE-8.md)) | ✅ done |
-| 9 | New silver-band art; five stone shapes in eleven gemstone colours (55 rings), each glowing its own colour and sparkling in it when dropped | 🚧 in progress |
+| 9 | New silver-band art; five stone shapes in twelve gemstone colours (60 rings), each glowing its own colour and sparkling in it when dropped | 🚧 in progress |
 
 For quick testing you can also spawn the rings with the game's console:
 `spawnByName PromiseRing<Shape><Colour> 1`, e.g. `spawnByName PromiseRingStarCitrine 1`, and
 the bench with `spawnByName PromiseRingsKeepsakeBench 1`.
 Shapes: `Heart`, `Star`, `Moon`, `Bow`, `Note`; colours: `RoseQuartz`, `Sapphire`, `Emerald`,
-`Citrine`, `Amethyst`, `Turquoise`, `Ruby`, `Tanzanite`, `Onyx`, `Pearl`, `FireOpal`. While the mod is in development (test mode) the rings and the bench are
+`Citrine`, `Amethyst`, `Turquoise`, `Ruby`, `Tanzanite`, `Onyx`, `Pearl`, `Diamond`, `FireOpal`. While the mod is in development (test mode) the rings and the bench are
 also free to craft.
 
 The mod is marked **required for multiplayer**: everyone in the world needs it.
@@ -89,7 +89,7 @@ first time if the clone was shallow).
 Assets/PromiseRings/        the mod (everything that ships)
   Art/                      icons: <Item>.png = inventory icon,
                             <Item>Held.png = held/dropped sprite
-  Prefabs/                  the 55 ring items and the Keepsake Bench pages
+  Prefabs/                  the 60 ring items and the Keepsake Bench pages
   Data/                     DataBlocks: entity registration + name/tooltip text
   Scripts/                  C# (shipped as source; the game compiles it at load)
   PromiseRings.asset        mod build settings
@@ -100,7 +100,7 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
 
 ## Design notes
 
-- **55 items, one per shape and colour:** "<Colour> <Shape> Promise Ring", e.g. "Citrine
+- **60 items, one per shape and colour:** "<Colour> <Shape> Promise Ring", e.g. "Citrine
   Star Promise Ring" (`PromiseRingStarCitrine`). The colours are named after gemstones. Every ring is Epic, so the name shows in pink (Legendary items can't be trashed). Dropped rings get the game's Legendary beam and chime, tinted in the ring's colour. A recipe makes one kind
   of item, so each ring has its own recipe. Any ring can bond with any other.
 - **Bonded pairs:** two players bond their rings by using them at the same time, within 5
@@ -111,7 +111,7 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
 - **Keepsake Bench:** each ring lists its ingredients on its prefab. The rings are crafted
   only at the mod's own Keepsake Bench (`PromiseRingsKeepsakeBench`, 1 tile). The setup script
   builds it from CoreLib's workbench template as a normal item prefab, like the rings. A crafting
-  screen fits 18 recipes, so the 55 rings get one page per shape (Hearts, Stars, Moons, Bows,
+  screen fits 18 recipes, so the 60 rings get one page per shape (Hearts, Stars, Moons, Bows,
   Music Notes) that the window's arrows switch between. A small Harmony patch
   (`Scripts/KeepsakeBenchRecipes.cs`) adds the bench to the Basic Workbench's recipe list just
   before the game reads it. While TestMode is on, the bench costs nothing. Details:
@@ -133,5 +133,5 @@ tools/                      sprite generators (pure-stdlib Python) and .NET DLL 
   ~10 tiles.
 
 Icons are generated by `tools/make_ring_perspective.py` (silver band, seen at an angle);
-`python tools/make_ring_perspective.py --install` re-exports all 55.
+`python tools/make_ring_perspective.py --install` re-exports all 60.
 The Keepsake Bench sprites come from `python tools/make_keepsake_bench.py --install` (design 6F).

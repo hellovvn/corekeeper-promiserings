@@ -22,7 +22,7 @@ namespace PromiseRings
     {
         public const string Version = "0.9.0";
 
-        // Every stone shape comes in every colour (55 rings). Must match the setup script
+        // Every stone shape comes in every colour (60 rings). Must match the setup script
         // (PromiseRingsSetup.Setup.ItemName) and the sprite names from
         // tools/make_ring_perspective.py --install.
         public static readonly string[] RingShapes = { "Heart", "Star", "Moon", "Bow", "Note" };
@@ -31,9 +31,9 @@ namespace PromiseRings
         // Colours are named after gemstones. RingColours is the part of the item ID,
         // RingColourTitles how players see it (same order).
         public static readonly string[] RingColours =
-            { "RoseQuartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "FireOpal" };
+            { "RoseQuartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Diamond", "FireOpal" };
         static readonly string[] RingColourTitles =
-            { "Rose Quartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Fire Opal" };
+            { "Rose Quartz", "Sapphire", "Emerald", "Citrine", "Amethyst", "Turquoise", "Ruby", "Tanzanite", "Onyx", "Pearl", "Diamond", "Fire Opal" };
 
         // The "Object Name" on a ring prefab's Object Authoring, e.g. PromiseRingStarCitrine.
         // Must never change once the mod is released: saves reference these names.

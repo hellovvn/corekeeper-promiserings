@@ -35,6 +35,7 @@ namespace PromiseRings
             new Color(0.3f, 0.24f, 1f, 1f),    // Tanzanite (periwinkle)
             new Color(0.3f, 0.26f, 0.42f, 1f), // Onyx: a dim, smoky violet (a beam can't be black)
             new Color(1f, 0.92f, 1f, 1f),      // Pearl: white on purpose
+            new Color(0.25f, 0.75f, 1f, 1f),   // Diamond: icy blue
             new Color(1f, 0.33f, 0f, 1f),      // Fire Opal
         };
 

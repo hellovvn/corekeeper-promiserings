@@ -1,6 +1,6 @@
 // PromiseRings setup, phase 2: does the Editor clicking for you.
 //   CreateModAndItem  = Mod SDK Window "Create Mod" + "Require for multiplayer" + CoreLib dependency,
-//                       rename Scripts~ -> Scripts, build the 55 ring prefabs,
+//                       rename Scripts~ -> Scripts, build the 60 ring prefabs,
 //                       their EntityAuthoringDataBlocks and TextDataBlocks (name + tooltip),
 //                       and the Keepsake Bench (one prefab per page from CoreLib's template + sprite skin + text).
 //   BuildAndInstall   = Mod SDK Window "Build and Install Mod".
@@ -54,6 +54,7 @@ namespace PromiseRingsSetup
             ("Tanzanite", "Tanzanite", Rarity.Epic, new Color(0.72f, 0.7f, 1f)),
             ("Onyx", "Onyx", Rarity.Epic, new Color(0.7f, 0.68f, 0.82f)),
             ("Pearl", "Pearl", Rarity.Epic, new Color(1f, 0.97f, 0.96f)),
+            ("Diamond", "Diamond", Rarity.Epic, new Color(0.78f, 0.92f, 1f)),
             ("FireOpal", "Fire Opal", Rarity.Epic, new Color(1f, 0.7f, 0.4f)),
         };
 

@@ -747,6 +747,7 @@ RING_PALETTES = {
     "Onyx":       pastel((96, 92, 116), (62, 58, 78), (200, 198, 224), (34, 31, 44)),
     # Iridescent: lavender shade, bluish deep shade
     "Pearl":      pastel((246, 240, 236), (208, 198, 228), (255, 255, 255), (150, 168, 198)),
+    "Diamond":    pastel((210, 240, 255), (140, 206, 240), (255, 255, 255), (90, 150, 200)),
     "FireOpal":   pastel((255, 140, 30), (224, 96, 16), (255, 210, 150), (156, 62, 8)),
 }
 GEMS.update({"ring " + k: v for k, v in RING_PALETTES.items()})
