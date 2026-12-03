@@ -714,8 +714,7 @@ namespace PromiseRingsSetup
                 else if (result.TestStatus == TestStatus.Failed)
                 {
                     failed++;
-                    Debug.LogError($"[PromiseRingsSetup] TEST FAILED: {result.Test.FullName}
-{result.Message}");
+                    Debug.LogError($"[PromiseRingsSetup] TEST FAILED: {result.Test.FullName}: {result.Message}");
                 }
             }
         }
