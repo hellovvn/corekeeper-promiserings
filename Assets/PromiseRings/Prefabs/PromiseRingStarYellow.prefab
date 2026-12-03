@@ -55,7 +55,7 @@ MonoBehaviour:
   variationToToggleTo: 0
   objectType: 0
   tags: 
-  rarity: 4
+  rarity: 3
   salvageMultiplier: 1
   graphicalPrefab: {fileID: 0}
   graphicalRef:
