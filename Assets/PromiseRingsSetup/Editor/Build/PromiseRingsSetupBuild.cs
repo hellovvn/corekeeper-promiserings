@@ -12,6 +12,7 @@
 // Each step skips itself if already done, so re-running is safe.
 // Editor-only and outside Assets/PromiseRings, so it never ships with the mod.
 using System.IO;
+using System.Linq;
 using System.Collections.Generic;
 using CoreLib.Submodule.Entity;
 using CoreLib.Submodule.Entity.Component;
@@ -728,17 +729,10 @@ namespace PromiseRingsSetup
             // exists in Temp/ while this Editor session has compiled the mod's scripts, and Temp/
             // is wiped when Unity quits. The SDK's builder copies it from there and silently skips
             // it if it's missing, which ships a mod whose messages and teleports never arrive.
-            // So refuse to build without it: run the build in the same session that compiled the
-            // scripts (e.g. right after changing one), not after another headless run.
-            int generated = 0;
-            foreach (var dir in new[] { "GeneratedCode", "NetCodeGenerated" })
-            {
-                var path = Path.Combine(Application.dataPath, "..", "Temp", dir, ModName);
-                if (Directory.Exists(path)) generated += Directory.GetFiles(path, "*", SearchOption.AllDirectories).Length;
-            }
-            if (generated == 0)
-                Fail("No generated RPC code in Temp/GeneratedCode/" + ModName + ": the mod's scripts weren't compiled " +
-                     "in this Unity session. Run the build in the same session as the compile (e.g. right after changing a mod script).");
+            // So: keep a copy (Library/PromiseRingsGeneratedCode) labelled with a fingerprint of the
+            // mod's scripts, put it back when this session didn't compile them, and refuse to build
+            // when neither is there or the scripts changed since the copy was made.
+            int generated = EnsureGeneratedCode();
             Log($"{generated} generated code file(s) found");
 
             var gamePath = System.Environment.GetEnvironmentVariable("CK_GAME_PATH");
@@ -750,6 +744,75 @@ namespace PromiseRingsSetup
             ModBuilder.BuildMod(settings, modsDir, ok => result = ok);
             if (!result) Fail("BuildMod failed (see errors above)");
             Log($"Installed to {Path.Combine(modsDir, ModName)}");
+        }
+
+        static readonly string[] GeneratedDirs = { "GeneratedCode", "NetCodeGenerated" };
+        static string ProjectPath(params string[] parts) =>
+            Path.GetFullPath(Path.Combine(new[] { Application.dataPath, ".." }.Concat(parts).ToArray()));
+        static string GeneratedCacheDir => ProjectPath("Library", "PromiseRingsGeneratedCode");
+
+        static int EnsureGeneratedCode()
+        {
+            string fingerprint = ScriptsFingerprint();
+            var fingerprintFile = Path.Combine(GeneratedCacheDir, "scripts.sha256");
+            int CountIn(string root) => GeneratedDirs.Sum(d =>
+            {
+                var path = Path.Combine(root, d, ModName);
+                return Directory.Exists(path) ? Directory.GetFiles(path, "*", SearchOption.AllDirectories).Length : 0;
+            });
+
+            int inTemp = CountIn(ProjectPath("Temp"));
+            if (inTemp > 0)
+            {
+                // Fresh from this session's compile: keep a copy for later runs.
+                if (Directory.Exists(GeneratedCacheDir)) Directory.Delete(GeneratedCacheDir, true);
+                foreach (var d in GeneratedDirs) CopyDir(ProjectPath("Temp", d, ModName), Path.Combine(GeneratedCacheDir, d, ModName));
+                Directory.CreateDirectory(GeneratedCacheDir);
+                File.WriteAllText(fingerprintFile, fingerprint);
+                return inTemp;
+            }
+
+            if (File.Exists(fingerprintFile) && File.ReadAllText(fingerprintFile) == fingerprint && CountIn(GeneratedCacheDir) > 0)
+            {
+                foreach (var d in GeneratedDirs) CopyDir(Path.Combine(GeneratedCacheDir, d, ModName), ProjectPath("Temp", d, ModName));
+                Log("Mod scripts unchanged since the last compile: reusing its generated RPC code");
+                return CountIn(ProjectPath("Temp"));
+            }
+
+            Fail("No generated RPC code in Temp/GeneratedCode/" + ModName + ", and no saved copy for these exact mod scripts. " +
+                 "Make Unity recompile them (change a mod script, or delete Library/Bee) and build in that session.");
+            return 0;
+        }
+
+        // SHA-256 over the mod's scripts and the package list, which is all the generated code depends on.
+        static string ScriptsFingerprint()
+        {
+            var files = Directory.GetFiles($"{ModDir}/Scripts", "*.cs", SearchOption.AllDirectories)
+                .Concat(new[] { $"{ModDir}/{ModName}.asmdef", "Packages/manifest.json" })
+                .Select(f => f.Replace('\\', '/')).OrderBy(f => f, System.StringComparer.Ordinal);
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            using (var data = new MemoryStream())
+            {
+                foreach (var f in files)
+                {
+                    var name = System.Text.Encoding.UTF8.GetBytes(f + "\n");
+                    data.Write(name, 0, name.Length);
+                    var bytes = File.ReadAllBytes(f);
+                    data.Write(bytes, 0, bytes.Length);
+                }
+                return System.BitConverter.ToString(sha.ComputeHash(data.ToArray())).Replace("-", "");
+            }
+        }
+
+        static void CopyDir(string from, string to)
+        {
+            if (!Directory.Exists(from)) return;
+            foreach (var file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            {
+                var target = Path.Combine(to, file.Substring(from.Length).TrimStart('\\', '/'));
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(file, target, true);
+            }
         }
 
         static void Log(string msg) => Debug.Log($"[PromiseRingsSetup] {msg}");
