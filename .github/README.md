@@ -10,7 +10,8 @@ to each other.
 ![Core Keeper mod](https://img.shields.io/badge/Core%20Keeper-mod-c9813b)
 ![Requires CoreLib](https://img.shields.io/badge/requires-CoreLib%205.0.1%2B-8a5cf6)
 ![Multiplayer](https://img.shields.io/badge/multiplayer-required%20for%20all%20players-e05297)
-![Status](https://img.shields.io/badge/status-in%20development-lightgrey)
+![Status](https://img.shields.io/badge/status-released-4caf50)
+![Steam Workshop](https://img.shields.io/badge/Steam-Workshop-1b2838?logo=steam)
 
 <img src="../tools/PromiseRings_icons_8x.png" width="560" alt="All 60 Promise Ring icons: five stone shapes in ruby, fire opal, citrine, rose quartz, pearl, diamond, emerald, turquoise, sapphire, amethyst, tanzanite and onyx">
 
@@ -35,6 +36,13 @@ to each other.
 | ✨ **Little touches** | Pink hearts and a chime when you leave and land. The held ring glows softly in its stone's colour, and a dropped ring gets a beam of light tinted to match. |
 | 🪑 **Keepsake Bench** | A small bench of its own, where all the rings are made. |
 
+## 📦 Install
+
+Subscribe to **Promise Rings** on the Steam Workshop, along with
+**[CoreLib](https://github.com/CoreKeeperMods/CoreLib)** (5.0.1 or newer), which it needs.
+Everyone in the world needs both mods. Mods load when the game starts, so restart Core Keeper
+after subscribing.
+
 ## 💍 How to use it
 
 1. **Build a Keepsake Bench** at the Basic Workbench: 8 Wood, 3 Copper Bar, 5 Fiber.
@@ -48,10 +56,6 @@ to each other.
 
 Your partner doesn't have to hold their ring; it only needs to be somewhere in their
 inventory. A bonded ring only works for the player it was bonded to.
-
-> [!IMPORTANT]
-> Everyone in the world needs the mod, plus **[CoreLib](https://github.com/CoreKeeperMods/CoreLib) 5.0.1+**,
-> which you can install from Core Keeper's in-game **Mods** menu (mod.io).
 
 ## 🎨 The rings
 
@@ -68,9 +72,10 @@ inventory. A bonded ring only works for the player it was bonded to.
 Any ring can bond with any other, so you can each pick your own.
 Rings are Epic, so their names show in pink and they can be thrown away like any other item.
 
-## 🗺️ Roadmap
+## 🗺️ Milestones
 
-The mod isn't on the Workshop yet. It's being built in milestones, each one tested in game.
+The mod was built in milestones, each one tested in game. All of them are done, and the mod
+is on the Steam Workshop.
 
 | # | Milestone | |
 |:-:|---|:-:|
@@ -100,9 +105,10 @@ spawnByName PromiseRingsKeepsakeBench 1
 - Colours: `Ruby`, `FireOpal`, `Citrine`, `RoseQuartz`, `Pearl`, `Diamond`, `Emerald`,
   `Turquoise`, `Sapphire`, `Amethyst`, `Tanzanite`, `Onyx`
 
-While the mod is in development (**test mode**), the rings and the bench are free to craft,
-the cooldown is 10 seconds, and a dropped ring counts as your partner, so you can try
-everything alone. The full in-game checklist is in [docs/TESTING.md](../docs/TESTING.md).
+For testing alone, a developer build can turn on **test mode** (`PromiseRingTeleport.TestMode`
+in `Scripts/PromiseRingTeleport.cs`): the rings and the bench are free to craft, the cooldown
+is 10 seconds, and a dropped ring counts as your partner. It's off in the released mod. The
+full in-game checklist is in [docs/TESTING.md](../docs/TESTING.md).
 
 </details>
 

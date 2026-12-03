@@ -214,10 +214,10 @@ namespace PromiseRingsSetup.Tests
         // ---- 5. Test mode --------------------------------------------------------------------
 
         [Test]
-        public void TestModeIsStillOn()
+        public void TestModeIsOff()
         {
-            Assert.IsTrue(PromiseRingTeleport.TestMode,
-                "TestMode stays on until the Workshop release PR (which also changes this test)");
+            Assert.IsFalse(PromiseRingTeleport.TestMode,
+                "The mod is on the Workshop: TestMode must be off in anything that's merged or uploaded");
         }
 
         // ---- 6. Naming -------------------------------------------------------------------

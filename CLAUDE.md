@@ -62,17 +62,22 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   `spawnByName PromiseRingHeartRoseQuartz 1`. Mod log lines are tagged `[PromiseRings]` in
   `%USERPROFILE%\AppData\LocalLow\Pugstorm\Core Keeper\Player.log`.
 
-## Test mode stays on until release
+## Test mode is off: the mod is on the Steam Workshop
 
-`PromiseRingTeleport.TestMode` (`Assets/PromiseRings/Scripts/PromiseRingTeleport.cs`) is
-**on (`true`) for all development**, so the user can test alone: a dropped ring counts as a
-teleport partner, the cooldown is 10 seconds instead of 5 minutes, and the rings are free to
-craft (`TestModeFreeCrafting.cs`).
+`PromiseRingTeleport.TestMode` (`Assets/PromiseRings/Scripts/PromiseRingTeleport.cs`) lets the
+user test alone: a dropped ring counts as a teleport partner, the cooldown is 10 seconds
+instead of 5 minutes, and the rings are free to craft (`TestModeFreeCrafting.cs`).
 
-- At the start of **every new conversation**, check that it is still `true`; if a branch
-  has it `false`, turn it back on. Don't turn it off at the end of a milestone.
-- Turn it off only in the dedicated release PR, when the user says the mod is ready to be
-  published to the Steam Workshop.
+- It is **off (`false`) on `main` and in every commit**, because a Workshop upload ships
+  whatever was built last. The editor test `TestModeIsOff` enforces this, so
+  `CreateAndBuild` stops if it is on.
+- To test a change alone, turn it on in the working copy only, build with
+  `CreateModAndItem` + `BuildAndInstall`, and turn it off again before committing. Then
+  rebuild with `CreateAndBuild` before any Workshop upload.
+- Workshop uploads are done by the user in the Unity Editor (Mod SDK window, Steam Workshop
+  tab), from the mod built into the game's Mods folder. The description comes from
+  `Assets/PromiseRings/description.txt` (Steam BBCode); the thumbnail is
+  `tools/WorkshopPreview.png` (`python tools/make_workshop_preview.py <option>`).
 
 ## Rules
 

@@ -1,0 +1,31 @@
+[h1]Promise Rings[/h1]
+[b]A co-op mod for two players who'd rather not be apart.[/b]
+
+Craft a pair of matching rings, bond them together, and you can always find your way back to each other.
+
+[h2]Features[/h2]
+[list]
+[*][b]Bonded pairs:[/b] two players use their rings at the same time, within 5 tiles, and the rings remember each other for good. Each ring is named after both of you, e.g. "Alex's Rose Quartz Heart Promise Ring, bonded to Sam".
+[*][b]Teleport to your partner:[/b] hold your ring and right-click to be carried to the side of whoever wears its match, wherever they are in the world. 5-minute cooldown, shown on the hotbar.
+[*][b]Sweethearts buff:[/b] while you both carry your bonded rings within 10 tiles of each other, you both slowly heal.
+[*][b]Little touches:[/b] pink hearts and a chime when you leave and land. The held ring glows softly in its stone's colour, and a dropped ring gets a beam of light to match.
+[*][b]Keepsake Bench:[/b] a small bench of its own, where all the rings are made.
+[*][b]60 rings:[/b] five shapes (Heart, Star, Moon, Bow, Music Note) in twelve gemstones (Ruby, Fire Opal, Citrine, Rose Quartz, Pearl, Diamond, Emerald, Turquoise, Sapphire, Amethyst, Tanzanite, Onyx).
+[/list]
+
+[h2]How to use it[/h2]
+[olist]
+[*][b]Build a Keepsake Bench[/b] at the Basic Workbench: 8 Wood, 3 Copper Bar, 5 Fiber.
+[*][b]Craft two rings[/b] at the bench, one for each of you: 5 Heart Berry and 1 Ancient Gemstone each. Pick any shape and colour; they don't have to match.
+[*][b]Bond them:[/b] stand within 5 tiles of each other, both select your ring on the hotbar, and right-click at the same time.
+[*][b]Find each other:[/b] when your partner is more than 10 tiles away, hold your ring and right-click to teleport to them.
+[/olist]
+Your partner doesn't have to hold their ring; it only needs to be in their inventory. A bonded ring only works for the player it was bonded to.
+
+[h2]Requirements[/h2]
+[list]
+[*][b]CoreLib[/b] (5.0.1 or newer) must be installed as well.
+[*]Everyone in the world needs this mod.
+[/list]
+
+Fan-made mod, not affiliated with Pugstorm. Source code and issues: [url=https://github.com/hellovvn/corekeeper-promiserings]github.com/hellovvn/corekeeper-promiserings[/url]
