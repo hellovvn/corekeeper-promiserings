@@ -85,7 +85,7 @@ namespace PromiseRings
                 PromiseRingSlot.ObjectTypeId, EquipmentSlotModule.EMPTY_PREFAB, new PromiseRingLogic());
             Debug.Log("[PromiseRings] Registered ring equipment slot");
             if (PromiseRingTeleport.TestMode)
-                Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners, rings are free to craft");
+                Debug.LogWarning("[PromiseRings] TEST MODE: dropped rings count as teleport partners, the rings and the Keepsake Bench are free to craft");
 
             // Milestone 8: the Keepsake Bench. Its pages are normal item prefabs in our mod (made
             // by the setup script from CoreLib's workbench template). CoreLib's entity module runs
