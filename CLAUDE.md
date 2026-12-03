@@ -50,6 +50,7 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   Unity generates lives in `Temp/` only until Unity quits, and without it messages and teleports
   silently stop working. So don't run it right after another headless run with no script
   change in between; it now fails with "No generated RPC code" instead of shipping a broken mod.
+  After data changes use `PromiseRingsSetup.Setup.CreateAndBuild`, which runs both steps in one session.
 - Success = `Successfully built mod at ...` and no `error CS` in the log. Harmony/MonoMod
   "Failed to resolve" lines come from the SDK and are noise.
 - Core Keeper only loads mods at startup. After installing, the game must be restarted.

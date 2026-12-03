@@ -7,6 +7,7 @@
 // Run headless:
 //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateModAndItem -quit
 //   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.BuildAndInstall -quit
+//   Unity.exe -batchmode -projectPath <project> -executeMethod PromiseRingsSetup.Setup.CreateAndBuild -quit   (both)
 // Each step skips itself if already done, so re-running is safe.
 // Editor-only and outside Assets/PromiseRings, so it never ships with the mod.
 using System.IO;
@@ -533,6 +534,14 @@ namespace PromiseRingsSetup
         }
 
         // ---- Build and Install ------------------------------------------------------------
+
+        // Both steps in one Unity session, so the build still has the RPC code Unity generated
+        // when it compiled the scripts at startup (see the check in BuildAndInstall).
+        public static void CreateAndBuild()
+        {
+            CreateModAndItem();
+            BuildAndInstall();
+        }
 
         public static void BuildAndInstall()
         {
