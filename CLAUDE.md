@@ -51,6 +51,10 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.0.59f2\Editor\Unity.exe"
   silently stop working. So don't run it right after another headless run with no script
   change in between; it now fails with "No generated RPC code" instead of shipping a broken mod.
   After data changes use `PromiseRingsSetup.Setup.CreateAndBuild`, which runs both steps in one session.
+- `CreateAndBuild` runs the editor tests (`Assets/PromiseRingsSetup/Editor/Tests`) between the two
+  steps and stops before installing if one fails (`TEST FAILED` in the log); `Setup.RunTests` runs
+  only them. When adding a colour, shape or item, update the tests' expectations if needed.
+  In-game checks: [docs/TESTING.md](docs/TESTING.md).
 - Success = `Successfully built mod at ...` and no `error CS` in the log. Harmony/MonoMod
   "Failed to resolve" lines come from the SDK and are noise.
 - Core Keeper only loads mods at startup. After installing, the game must be restarted.
