@@ -9,7 +9,7 @@ namespace PromiseRings
     /// Milestone 7: how a bonded ring is named, so a lost or dropped ring can be handed back to
     /// the right person. A bonded ring stores "Alex &amp; Sam" (owner first) as its item name
     /// (see <see cref="PromiseRingBond"/>), and these patches show it as:
-    ///   - title: "Alex's Pink Promise Ring"
+    ///   - title: "Alex's Rose Quartz Heart Promise Ring"
     ///   - an extra description line: "Alex's ring, bonded to Sam" (or "Not bonded yet").
     /// Runs on each player's own game (it's only display).
     /// </summary>
@@ -35,7 +35,7 @@ namespace PromiseRings
             }
         }
 
-        /// <summary>Title: "Alex's Pink Promise Ring".</summary>
+        /// <summary>Title: "Alex's Rose Quartz Heart Promise Ring".</summary>
         [HarmonyPatch(typeof(PlayerController), "GetObjectName")]
         public static class TitlePatch
         {

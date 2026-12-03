@@ -33,7 +33,7 @@ namespace PromiseRingsSetup
         const string ModName = "PromiseRings";
         internal const string ModDir = "Assets/" + ModName;
         internal const string DataDir = ModDir + "/Data";
-        // The rings: every stone shape in every colour (35 items). Internal names must match
+        // The rings: every stone shape in every colour (60 items). Internal names must match
         // PromiseRingsMod.RingObjectName and the sprite file names from
         // tools/make_ring_perspective.py --install, and must never change once people have
         // them in saves (from the Workshop release on). Each has its own icon, prefab and text.
@@ -473,7 +473,7 @@ namespace PromiseRingsSetup
 
         // A crafting window holds 6 recipes and the game shows at most 3 windows (18 recipes);
         // more makes it log an error with a stack trace on every open (laggy) and hide the rest.
-        // So the rings are split into one page per shape (7 colours = 2 windows), the way CoreLib
+        // So the rings are split into one page per shape (12 colours = 2 windows), the way CoreLib
         // chains its own root workbench: page 1 (Hearts) is the bench you build and place; the
         // other pages are extra workbench items nobody can craft, listed in page 1's
         // includeCraftedObjectsFromBuildings, which the crafting window switches to with its arrows.
