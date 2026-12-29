@@ -64,7 +64,9 @@ def read_png(path):
 
 
 def write_png(path, img):
+    """Rows of (r, g, b) or (r, g, b, a) -> 8-bit PNG."""
     h, w = len(img), len(img[0])
+    ctype = 6 if len(img[0][0]) == 4 else 2
     raw = bytearray()
     for row in img:
         raw.append(0)
@@ -72,7 +74,7 @@ def write_png(path, img):
             raw.extend(p)
     def chunk(tag, body):
         return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, ctype, 0, 0, 0))
                      + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
 
 

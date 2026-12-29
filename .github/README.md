@@ -1,6 +1,8 @@
 <div align="center">
 
-# 💍 Promise Rings
+<img src="../tools/GitHubLogo.png" width="208" alt="Promise Rings logo: a rose quartz and a sapphire heart ring side by side under a pink heart">
+
+# Promise Rings
 
 **A Core Keeper mod for two co-op players who'd rather not be apart.**
 

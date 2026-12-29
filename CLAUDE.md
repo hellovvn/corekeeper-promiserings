@@ -87,6 +87,8 @@ instead of 5 minutes, and the rings are free to craft (`TestModeFreeCrafting.cs`
 - The description comes from
   `Assets/PromiseRings/description.txt` (Steam BBCode); the thumbnail is
   `tools/WorkshopPreview.png` (`python tools/make_workshop_preview.py <option>`).
+- GitHub images: `python tools/make_github_art.py S1 L4` writes `tools/GitHubLogo.png` (top of the README)
+  and `tools/GitHubSocial.png` (the user uploads it by hand: repo Settings > General > Social preview).
 
 ## Rules
 
